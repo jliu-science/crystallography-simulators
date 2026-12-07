@@ -5,257 +5,132 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Interactive 3D simulators that show how lattice planes become reciprocal-space points, and how the Ewald sphere decides which ones diffract.">
   <title>Crystallography Simulators</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/theme.css">
   <style>
-    /* Same visual language as PXRD Optics: white nav, dark teal header band, serif headings with an orange rule, white cards on cool grey */
-    :root {
-      --ink: #0f2730; --text: #2a3d44; --muted: #4a5f66; --soft: #5d7378;
-      --teal: #075e66; --teal-2: #138592; --beam: #d9692f;
-      --band: #0f2f3a; --band-2: #16505a; --page: #eef3f5; --line: #d5e0e4;
-      --serif: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      --sans: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; background: var(--page); }
-    body { margin: 0; background: var(--page); color: var(--text); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-    a { color: inherit; }
-    a:focus-visible { outline: 2px solid var(--teal-2); outline-offset: 3px; border-radius: 4px; }
-    .inner { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .inner { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
 
-    /* nav */
-    .site-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-    .site-nav .inner { height: 58px; display: flex; align-items: center; gap: 28px; }
-    .brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1rem; color: var(--ink); text-decoration: none; letter-spacing: -.01em; white-space: nowrap; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--beam); box-shadow: 0 0 0 4px #df794026; }
-    .site-nav nav { display: flex; gap: 22px; }
-    .site-nav nav a { font-size: .88rem; font-weight: 600; color: #33484f; text-decoration: none; white-space: nowrap; }
-    .site-nav nav a:hover { color: var(--teal); }
-    .github-star { margin-left: auto; display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
-      color: var(--ink); text-decoration: none; font: 600 12.5px/1.3 var(--sans); white-space: nowrap; }
-    .github-star:hover { border-color: var(--teal-2); color: var(--teal); }
-    @media (max-width: 760px) { .site-nav nav { display: none; } }
-    @media (max-width: 520px) { .brand-text { display: none; } .github-star { white-space: normal; } }
+    /* top bar */
+    .topbar { background: var(--band); border-bottom: 1px solid var(--line); }
+    .topbar .inner { height: 60px; display: flex; align-items: center; gap: 28px; }
+    .brand { font: 500 18px/1 var(--serif); letter-spacing: -.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+    .topbar nav { margin-left: auto; display: flex; gap: 24px; }
+    .topbar nav a { font-size: 13px; color: var(--ink-2); text-decoration: none; }
+    .topbar nav a:hover { color: var(--ink); }
+    @media (max-width: 640px) { .topbar nav { display: none; } .topbar .gh-pill { margin-left: auto; } }
 
-    /* header band */
-    .hero { background: linear-gradient(120deg, var(--band) 0%, var(--band-2) 100%); color: #fff; }
-    .hero .inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 230px); gap: 48px; align-items: center; padding-top: 20px; padding-bottom: 18px; }
-    @media (max-width: 860px) { .hero .inner { grid-template-columns: 1fr; gap: 22px; padding-top: 28px; padding-bottom: 26px; } .hero figure { max-width: 230px; } }
-    .kicker { margin: 0 0 10px; font-size: .9rem; font-weight: 600; letter-spacing: .01em; color: #8fd3db; }
-    h1 { margin: 0 0 12px; font: 700 clamp(1.9rem, 3.6vw, 2.6rem)/1.15 var(--serif); letter-spacing: -.015em; font-variant-ligatures: no-common-ligatures; }
-    .lede { margin: 0; max-width: 560px; color: #d3e3e7; font-size: 1.02rem; }
-    .hero figure { margin: 0; }
-    .hero svg { display: block; width: 100%; height: auto; }
+    /* hero */
+    .hero { padding: 64px 0 40px; }
+    .kicker { margin: 0 0 14px; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 0 0 14px; max-width: 720px; font: 400 clamp(32px, 3vw, 40px)/1.12 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+    h1 em { font-style: italic; }
+    .lede { margin: 0; max-width: 600px; font-size: 15.5px; line-height: 1.6; color: var(--ink-2); }
 
-    /* sections */
-    .section { padding: 48px 0; }
-    .section.white { background: #fff; }
-    .section-intro { margin-bottom: 26px; max-width: 680px; }
-    h2 { margin: 0 0 12px; font: 600 clamp(1.4rem, 2.2vw, 1.75rem)/1.2 var(--serif); letter-spacing: -.01em; color: var(--ink); }
-    h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px; border-radius: 3px; background: var(--beam); }
-    .section-intro p { margin: 0; color: var(--muted); }
-
-    /* simulator cards */
-    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    /* diptych cards */
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; padding-bottom: 64px; }
     @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
-    a.card { display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-      box-shadow: 0 1px 2px #0f27300d; transition: border-color .15s, box-shadow .15s; }
-    a.card:hover { border-color: var(--teal-2); box-shadow: 0 6px 18px #0f273014; }
-    .thumb { display: block; width: 100%; height: auto; background: #f7fafb; border-bottom: 1px solid var(--line); }
-    .card-body { display: grid; gap: 6px; align-content: start; padding: 20px 24px 22px; }
-    .card-step { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a8501c; }
-    .card-title { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
-    a.card:hover .card-title { color: var(--teal); }
-    .card-desc { margin: 0; font-size: .95rem; color: var(--soft); }
-    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; padding: 0; list-style: none; }
-    .card-tags li { font-size: .78rem; font-weight: 500; color: var(--teal); background: #eef6f5; border-radius: 999px; padding: 3px 10px; }
-    .card-go { margin-top: 8px; font-weight: 700; color: var(--teal); }
+    a.card { display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: inherit; background: transparent; border: 0; }
+    .card-art { display: block; margin: 0; background: var(--vp-bg); border: 1px solid var(--vp-line); border-radius: 4px; overflow: hidden; }
+    .card-art svg { display: block; width: 100%; height: auto; }
+    .card-body { padding: 16px 2px 0; display: grid; gap: 8px; align-content: start; }
+    .card-no { font: 500 11px/1 var(--mono); letter-spacing: .1em; color: var(--faint); }
+    .card-title { font: 400 24px/1.15 var(--serif); letter-spacing: -.015em; color: var(--ink); }
+    .card-title .arrow { display: inline-block; margin-left: 6px; color: var(--muted); transition: transform .2s ease, color .2s; }
+    a.card:hover .card-title .arrow { transform: translateX(3px); color: var(--ink); }
+    .card-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+    .card-meta { margin: 4px 0 0; font: 400 11.5px/1.5 var(--mono); color: var(--muted); }
 
-    /* concept path (same as the PXRD Optics learning path) */
-    .path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; position: relative; }
-    .path::before { content: ""; position: absolute; left: 18px; right: 18px; top: 18px; height: 2px; background: linear-gradient(90deg, var(--teal-2), var(--beam)); opacity: .6; }
-    .path li { position: relative; display: grid; gap: 8px; align-content: start; }
-    .step-no { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: #fff; font-weight: 700; font-size: .95rem; }
-    .step-title { margin-top: 6px; font-weight: 700; font-size: 1.02rem; color: var(--ink); }
-    .step-desc { margin: 0; font-size: .9rem; color: var(--muted); }
-    .eq { justify-self: start; margin-top: 4px; padding: 2px 10px; border-radius: 6px; background: #fff; border: 1px solid var(--line); font: italic 400 1rem/1.5 var(--serif); color: var(--ink); }
-    @media (max-width: 860px) {
-      .path { grid-template-columns: 1fr; gap: 0; }
-      .path::before { left: 18px; right: auto; top: 18px; bottom: 18px; width: 2px; height: auto; background: linear-gradient(180deg, var(--teal-2), var(--beam)); }
-      .path li { grid-template-columns: 38px 1fr; column-gap: 16px; padding-bottom: 22px; }
-      .path .step-no { grid-row: 1 / span 3; }
-      .path .step-title { margin-top: 8px; }
-      .path .step-desc, .path .eq { grid-column: 2; }
-    }
+    footer { background: transparent; padding: 8px 0 40px; }
+    footer .inner::before { content: ""; display: block; width: 64px; height: 1px; margin: 0 auto 20px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
+    footer p { margin: 0; text-align: center; color: var(--faint); font-weight: 400; font-size: 13px; letter-spacing: .01em; }
 
-    /* controls */
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; color: var(--muted); font-size: .95rem; }
-    .controls strong { color: var(--ink); }
-    .controls span { display: inline-flex; align-items: center; gap: 8px; }
-    .controls svg { flex: none; }
-
-    footer { background: #fff; border-top: 1px solid #e3e8ea; padding: 40px 0 48px; }
-    footer p { margin: 0; text-align: center; color: #7b8488; font-weight: 300; font-size: 1.05rem; line-height: 1.6; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    @keyframes breathe { 0%, 100% { opacity: .18; transform: scale(1); } 50% { opacity: .42; transform: scale(1.35); } }
+    .pulse { transform-box: fill-box; transform-origin: center; animation: breathe 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   </style>
 </head>
 <body>
-  <header class="site-nav">
+  <header class="topbar">
     <div class="inner">
-      <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span><span class="brand-text">Crystallography Simulators</span></a>
+      <a class="brand" href="#top">Crystallography Simulators</a>
       <nav aria-label="Main">
         <a href="#simulators">Simulators</a>
-        <a href="#idea">The idea</a>
-        <a href="#controls">Controls</a>
       </nav>
-      <a class="github-star" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Leave your star if you found it helpful" aria-label="Star this project on GitHub - leave your star if you found it helpful">&#9734; Found this useful? Star it on GitHub</a>
+      <a class="gh-pill" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Source on GitHub — leave a star if you found it helpful">GitHub ↗</a>
     </div>
   </header>
 
   <main id="top">
     <section class="hero">
       <div class="inner">
-        <div>
-          <p class="kicker">Crystallography · interactive 3D</p>
-          <h1>Crystallography Simulators</h1>
-          <p class="lede">Interactive 3D simulators that show how lattice planes become reciprocal-space points, and how the Ewald sphere decides which ones diffract.</p>
-        </div>
-        <figure>
-          <svg id="ewald-live" viewBox="0 0 520 340" role="img" aria-label="Animated Ewald circle: a reciprocal lattice rotates about the origin O, and a diffracted beam appears whenever a lattice point touches the circle"></svg>
-        </figure>
+        <p class="kicker">Interactive 3D · Diffraction geometry</p>
+        <h1>From lattice planes to the <em>Ewald sphere</em></h1>
+        <p class="lede">Two small instruments for one idea: a family of crystal planes becomes a single point in reciprocal space, and that point diffracts when it touches a sphere of radius 1/λ.</p>
       </div>
     </section>
 
-    <section class="section white" id="simulators">
-      <div class="inner">
-        <div class="section-intro">
-          <h2>Simulators</h2>
-          <p>Start with how a set of planes becomes one reciprocal point, then see which points the Ewald sphere selects.</p>
-        </div>
-        <div class="cards">
-          <a class="card" href="real_to_reciprocal_space_simulator.html">
-            <svg class="thumb" viewBox="0 0 320 150" role="img" aria-label="Real-space lattice planes on the left mapping to reciprocal lattice points on the right">
-              <g stroke="#2f8f5b" stroke-width="2">
-                <line x1="20" y1="22" x2="132" y2="115"/>
-                <line x1="42" y1="8" x2="152" y2="99"/>
-                <line x1="0" y1="38" x2="112" y2="131"/>
+    <section id="simulators" aria-label="Simulators">
+      <div class="inner cards">
+        <a class="card" href="real_to_reciprocal_space_simulator.html">
+          <span class="card-art">
+            <svg viewBox="0 0 480 230" role="img" aria-label="Real-space lattice planes on the left, and the matching reciprocal point with vector G on the right">
+              <g font-family="Newsreader, Georgia, serif" font-style="italic" font-size="11" fill="rgba(235,232,224,.55)">
+                <text x="16" y="22">Real space</text><text x="256" y="22">Reciprocal space</text>
               </g>
-              <line x1="62" y1="90" x2="79" y2="70" stroke="#0f2730" stroke-width="1.1" stroke-dasharray="3 2"/>
-              <text x="74" y="92" font-family="DengXian, Microsoft YaHei, sans-serif" font-size="13" fill="#0f2730" font-style="italic">d</text>
-              <text x="14" y="143" font-family="DengXian, Microsoft YaHei, sans-serif" font-size="10.5" fill="#5d7378">real space</text>
-              <line x1="160" y1="8" x2="160" y2="142" stroke="#c6d5db" stroke-width="1" stroke-dasharray="4 4"/>
-              <g fill="#d6b56c">
-                <circle cx="210" cy="118" r="3.5"/><circle cx="250" cy="118" r="3.5"/><circle cx="290" cy="118" r="3.5"/>
-                <circle cx="210" cy="84" r="3.5"/><circle cx="290" cy="84" r="3.5"/>
-                <circle cx="210" cy="50" r="3.5"/><circle cx="290" cy="50" r="3.5"/>
-                <circle cx="210" cy="16" r="3.5"/><circle cx="250" cy="16" r="3.5"/><circle cx="290" cy="16" r="3.5"/>
+              <line x1="240" y1="14" x2="240" y2="216" stroke="#252830"/>
+              <!-- translucent (110) sheets -->
+              <g fill="#6cb8a6" fill-opacity=".14" stroke="#8bd1c1" stroke-opacity=".5" stroke-width="1">
+                <polygon points="38,80 118,40 118,150 38,190"/>
+                <polygon points="78,80 158,40 158,150 78,190"/>
+                <polygon points="118,80 198,40 198,150 118,190"/>
               </g>
-              <line x1="250" y1="84" x2="250" y2="58" stroke="#138592" stroke-width="2"/>
-              <polygon points="245,60 250,50 255,60" fill="#138592"/>
-              <circle cx="250" cy="84" r="4.5" fill="#0f2730"/>
-              <circle cx="250" cy="50" r="5" fill="#d9692f"/>
-              <g font-family="DengXian, Microsoft YaHei, sans-serif" font-size="13" font-style="italic">
-                <text x="231" y="100" fill="#0f2730">O</text>
-                <text x="258" y="74" fill="#075e66">G = 1/d</text>
+              <g fill="#ebe8e0">
+                <circle cx="58" cy="130" r="3.6"/><circle cx="98" cy="110" r="3.6"/><circle cx="138" cy="90" r="3.6"/><circle cx="178" cy="70" r="3.6"/>
+                <circle cx="78" cy="160" r="3.6"/><circle cx="118" cy="140" r="3.6"/><circle cx="158" cy="120" r="3.6"/>
               </g>
-              <text x="210" y="143" font-family="DengXian, Microsoft YaHei, sans-serif" font-size="10.5" fill="#5d7378">reciprocal space</text>
+              <line x1="118" y1="140" x2="146" y2="140" stroke="#dc7b62" stroke-width="1.8"/>
+              <polygon points="146,136 154,140 146,144" fill="#dc7b62"/>
+              <text x="157" y="146" font-family="Newsreader, Georgia, serif" font-style="italic" font-size="13" fill="#e8957f">n</text>
+              <!-- reciprocal grid -->
+              <g fill="#6e7482">
+                <circle cx="290" cy="70" r="2.6"/><circle cx="330" cy="70" r="2.6"/><circle cx="370" cy="70" r="2.6"/><circle cx="410" cy="70" r="2.6"/><circle cx="450" cy="70" r="2.6"/>
+                <circle cx="290" cy="110" r="2.6"/><circle cx="330" cy="110" r="2.6"/><circle cx="410" cy="110" r="2.6"/><circle cx="450" cy="110" r="2.6"/>
+                <circle cx="290" cy="150" r="2.6"/><circle cx="330" cy="150" r="2.6"/><circle cx="410" cy="150" r="2.6"/><circle cx="450" cy="150" r="2.6"/>
+                <circle cx="290" cy="190" r="2.6"/><circle cx="330" cy="190" r="2.6"/><circle cx="370" cy="190" r="2.6"/><circle cx="410" cy="190" r="2.6"/><circle cx="450" cy="190" r="2.6"/>
+                <circle cx="370" cy="110" r="2.6"/>
+              </g>
+              <circle cx="370" cy="150" r="3.6" fill="#ebe8e0"/>
+              <line x1="370" y1="150" x2="404" y2="116" stroke="#e5b567" stroke-width="1.8"/>
+              <polygon points="401,112 410,110 408,119" fill="#e5b567"/>
+              <circle class="pulse" cx="410" cy="110" r="11" fill="#e5b567"/>
+              <circle cx="410" cy="110" r="4.6" fill="#e5b567"/>
+              <g font-family="Newsreader, Georgia, serif" font-style="italic" fill="#ebe8e0" font-size="13">
+                <text x="352" y="168">O</text>
+              </g>
+              <text x="420" y="104" font-family="Inter, sans-serif" font-size="11" fill="#e5b567">G(110)</text>
             </svg>
-            <div class="card-body">
-              <span class="card-step">Step 1</span>
-              <span class="card-title">Real to Reciprocal Space</span>
-              <p class="card-desc">Choose (hkl) and see the lattice planes, their spacing d, and the matching reciprocal-lattice vector.</p>
-              <ul class="card-tags"><li>(hkl) up to ±4</li><li>a = 3–7 Å</li><li>|G| = 1/d</li></ul>
-              <span class="card-go">Open simulator →</span>
-            </div>
-          </a>
+          </span>
+          <span class="card-body">
+            <span class="card-no">01 · Real → Reciprocal</span>
+            <span class="card-title">Real to Reciprocal Space<span class="arrow" aria-hidden="true">→</span></span>
+            <span class="card-desc">Choose (hkl) and watch a whole family of planes, spacing d, collapse to one reciprocal point at distance 1/d.</span>
+            <span class="card-meta">h k l to ±4 · a = 3–7 Å · two synced views</span>
+          </span>
+        </a>
 
-          <a class="card" href="ewald%20sphere%203d%20simulator.html">
-            <svg class="thumb" viewBox="0 0 320 150" role="img" aria-label="Ewald sphere in 3D with three diffracted beams travelling to a flat detector">
-              <defs>
-                <radialGradient id="ewGlass" cx="36%" cy="30%" r="75%">
-                  <stop offset="0" stop-color="#ffffff"/>
-                  <stop offset=".35" stop-color="#e3f3f5"/>
-                  <stop offset=".75" stop-color="#b5dfe5"/>
-                  <stop offset="1" stop-color="#7cc3ce"/>
-                </radialGradient>
-                <radialGradient id="ewHi" cx="50%" cy="50%" r="50%">
-                  <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
-                  <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-                </radialGradient>
-                <radialGradient id="ewShadow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0" stop-color="#0f2730" stop-opacity=".18"/>
-                  <stop offset="1" stop-color="#0f2730" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <ellipse cx="114" cy="141" rx="50" ry="6" fill="url(#ewShadow)"/>
-              <circle cx="110" cy="76" r="58" fill="url(#ewGlass)" fill-opacity=".85" stroke="#138592" stroke-width="1.6"/>
-              <path d="M63.2 103 A54 54 0 0 0 151.4 110.7" fill="none" stroke="#ffffff" stroke-width="2" opacity=".55"/>
-              <path d="M52 76 A58 16 0 0 0 168 76" fill="none" stroke="#138592" stroke-width="1" stroke-dasharray="3 3" opacity=".65"/>
-              <path d="M52 76 A58 16 0 0 1 168 76" fill="none" stroke="#138592" stroke-width="1" stroke-dasharray="2 4" opacity=".3"/>
-                            <line x1="8" y1="76" x2="168" y2="76" stroke="#0f2730" stroke-width="1.6"/>
-              <polygon points="34,71 44,76 34,81" fill="#0f2730"/>
-              <polygon points="246,12 264,5 264,141 246,132" fill="#eef3f5" stroke="#8aa0a6" stroke-width="1.2"/>
-              <g stroke="#d9692f" stroke-width="1.6">
-                <line x1="110" y1="76" x2="255" y2="50"/>
-                <line x1="110" y1="76" x2="255" y2="22"/>
-                <line x1="110" y1="76" x2="255" y2="116"/>
-              </g>
-              <path d="M134 76 A24 24 0 0 0 132.2 66.9" fill="none" stroke="#0f2730" stroke-width="1"/>
-              <g fill="#d6b56c"><circle cx="167.1" cy="65.8" r="3.3"/><circle cx="163.6" cy="56" r="3.3"/><circle cx="165.4" cy="91.3" r="3.3"/></g>
-              <g fill="#d9692f"><circle cx="255" cy="50" r="4"/><circle cx="255" cy="22" r="4"/><circle cx="255" cy="116" r="4"/></g>
-              <ellipse cx="88" cy="50" rx="15" ry="9" transform="rotate(-28 88 50)" fill="url(#ewHi)"/>
-              <circle cx="110" cy="76" r="2.8" fill="#138592"/>
-              <circle cx="168" cy="76" r="4" fill="#0f2730"/>
-              <g font-family="DengXian, Microsoft YaHei, sans-serif" font-size="13" font-style="italic">
-                <text x="102" y="94" fill="#075e66">C</text>
-                <text x="174" y="90" fill="#0f2730">O</text>
-                <text x="122" y="62" font-size="11.5" fill="#0f2730">2θ</text>
-              </g>
-              <text x="268" y="138" font-family="DengXian, Microsoft YaHei, sans-serif" font-size="10.5" fill="#5d7378">detector</text>
-            </svg>
-            <div class="card-body">
-              <span class="card-step">Step 2</span>
-              <span class="card-title">Ewald Sphere 3D</span>
-              <p class="card-desc">Rotate the crystal, change λ and d, and watch reciprocal points hit the sphere and trigger diffraction beams.</p>
-              <ul class="card-tags"><li>Ag · Mo · Cu · Co Kα</li><li>Live diffracted beams</li><li>Detector and 2θ arm</li></ul>
-              <span class="card-go">Open simulator →</span>
-            </div>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="idea">
-      <div class="inner">
-        <div class="section-intro"><h2>From lattice planes to diffraction</h2></div>
-        <ol class="path">
-          <li>
-            <span class="step-no">1</span>
-            <span class="step-title">Lattice planes</span>
-            <p class="step-desc">A set of parallel (hkl) planes in the crystal, separated by the spacing d.</p>
-          </li>
-          <li>
-            <span class="step-no">2</span>
-            <span class="step-title">One reciprocal point</span>
-            <p class="step-desc">The whole set of planes becomes a single point G, perpendicular to the planes, at distance 1/d from the origin.</p>
-            <span class="eq">|G| = 1/d</span>
-          </li>
-          <li>
-            <span class="step-no">3</span>
-            <span class="step-title">The Ewald sphere</span>
-            <p class="step-desc">A sphere of radius 1/λ through the origin. A beam diffracts when G lies on the sphere, which is Bragg's law.</p>
-            <span class="eq">2d sin θ = λ</span>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="section white" id="controls" style="padding: 26px 0">
-      <div class="inner">
-        <div class="controls">
-          <strong>Controls</strong>
-          <span><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true"><rect x="1" y="1" width="16" height="20" rx="8" fill="none" stroke="#8aa0a6" stroke-width="1.4"/><path d="M9 1v8H1A8 8 0 0 1 9 1z" fill="#138592"/></svg>Left-drag to rotate</span>
-          <span><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true"><rect x="1" y="1" width="16" height="20" rx="8" fill="none" stroke="#8aa0a6" stroke-width="1.4"/><path d="M9 1v8h8A8 8 0 0 0 9 1z" fill="#138592"/></svg>Right-drag to pan</span>
-          <span><svg width="16" height="20" viewBox="0 0 18 22" aria-hidden="true"><rect x="1" y="1" width="16" height="20" rx="8" fill="none" stroke="#8aa0a6" stroke-width="1.4"/><rect x="7.6" y="4" width="2.8" height="6" rx="1.4" fill="#138592"/></svg>Scroll to zoom</span>
-        </div>
+        <a class="card" href="ewald%20sphere%203d%20simulator.html">
+          <span class="card-art">
+            <svg id="ewald-live" viewBox="0 0 480 230" role="img" aria-label="Animated Ewald circle: a reciprocal lattice turns about the origin O, and a diffracted beam appears whenever a lattice point touches the circle"></svg>
+          </span>
+          <span class="card-body">
+            <span class="card-no">02 · Ewald construction</span>
+            <span class="card-title">Ewald Sphere 3D<span class="arrow" aria-hidden="true">→</span></span>
+            <span class="card-desc">Turn the crystal, change λ and d, and see reciprocal points cross the sphere and fire beams onto the detector.</span>
+            <span class="card-meta">Ag · Mo · Cu · Co Kα · single crystal &amp; powder · 2θ arm</span>
+          </span>
+        </a>
       </div>
     </section>
   </main>
@@ -271,26 +146,26 @@
     var svg = document.getElementById('ewald-live');
     if (!svg) return;
     var NS = 'http://www.w3.org/2000/svg';
-    var W = 520, H = 340, C = { x: 190, y: 170 }, R = 124, O = { x: 314, y: 170 }, A = 44, N = 7, TOL = 2.4;
-    // light line drawing on the dark teal band
-    var LINE = '#e6f1f3', CIRC = '#8fd3db', PT = 'rgba(234,205,140,.55)', HIT = '#f3c969', BEAM = '#f08a4b';
-    var serif = 'DengXian, Microsoft YaHei, sans-serif';
+    var W = 480, H = 230, C = { x: 196, y: 120 }, R = 96, O = { x: 292, y: 120 }, A = 34, N = 9, TOL = 2.0;
+    var IVORY = '#ebe8e0', GOLD = '#d4a56a', PT = '#767c8a', HIT = '#f0c27a', BEAM = '#e06a4f';
     function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
-    function label(x, y, t, fill, size) { el('text', { x: x, y: y, fill: fill, 'font-family': serif, 'font-size': size || 17, 'font-style': 'italic' }).textContent = t; }
+    function label(x, y, t, fill, size) { el('text', { x: x, y: y, fill: fill, 'font-family': 'Newsreader, Georgia, serif', 'font-size': size || 13, 'font-style': 'italic' }).textContent = t; }
 
-    el('circle', { cx: C.x, cy: C.y, r: R, fill: 'rgba(143,211,219,.07)', stroke: CIRC, 'stroke-width': 2 });
+    el('text', { x: 16, y: 22, fill: 'rgba(235,232,224,.55)', 'font-family': 'Newsreader, Georgia, serif', 'font-style': 'italic', 'font-size': 11 }).textContent = 'Ewald construction';
+    el('circle', { cx: C.x, cy: C.y, r: R, fill: 'rgba(212,165,106,.07)', stroke: GOLD, 'stroke-opacity': .75, 'stroke-width': 1.2 });
     var dots = el('g', {}), rays = el('g', {});
-    el('line', { x1: 0, y1: C.y, x2: O.x, y2: C.y, stroke: LINE, 'stroke-width': 1.8 });
-    el('polygon', { points: '94,164 106,170 94,176', fill: LINE });
-    el('circle', { cx: C.x, cy: C.y, r: 3.5, fill: CIRC });
-    el('circle', { cx: O.x, cy: O.y, r: 5, fill: LINE });
-    label(C.x - 5, C.y + 24, 'C', CIRC);
-    label(O.x + 9, O.y + 24, 'O', LINE);
+    el('line', { x1: 0, y1: C.y, x2: O.x, y2: C.y, stroke: IVORY, 'stroke-opacity': .85, 'stroke-width': 1.1 });
+    el('polygon', { points: '62,116 71,120 62,124', fill: IVORY });
+    el('circle', { cx: C.x, cy: C.y, r: 2.6, fill: GOLD });
+    el('circle', { cx: O.x, cy: O.y, r: 3.6, fill: IVORY });
+    label(C.x - 4, C.y + 18, 'C', GOLD);
+    label(O.x + 7, O.y + 18, 'O', IVORY);
+    label(30, C.y - 8, 'k₀', IVORY, 12);
 
     var pts = [];
     for (var i = -N; i <= N; i++) for (var j = -N; j <= N; j++) {
       if (i === 0 && j === 0) continue;
-      pts.push({ i: i, j: j, g: 0, c: el('circle', { r: 3.4, fill: PT }, dots) });
+      pts.push({ i: i, j: j, g: 0, c: el('circle', { r: 2.4, fill: PT }, dots) });
     }
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var theta = 0.52;
@@ -300,17 +175,17 @@
       while (rays.firstChild) rays.removeChild(rays.firstChild);
       for (var k = 0; k < pts.length; k++) {
         var p = pts[k], x = O.x + A * (p.i * c - p.j * s), y = O.y + A * (p.i * s + p.j * c);
-        if (x < -10 || x > W + 10 || y < -10 || y > H + 10) { p.c.setAttribute('visibility', 'hidden'); p.g = 0; continue; }
+        if (x < -10 || x > W + 10 || y < 30 || y > H + 10) { p.c.setAttribute('visibility', 'hidden'); p.g = 0; continue; }
         p.c.setAttribute('visibility', 'visible');
         p.c.setAttribute('cx', x.toFixed(1)); p.c.setAttribute('cy', y.toFixed(1));
         var dist = Math.hypot(x - C.x, y - C.y);
         p.g = Math.abs(dist - R) < TOL ? 1 : Math.max(0, p.g - fade);
         if (p.g > 0) {
           var ux = (x - C.x) / dist, uy = (y - C.y) / dist;
-          el('line', { x1: C.x, y1: C.y, x2: (C.x + ux * 520).toFixed(1), y2: (C.y + uy * 520).toFixed(1), stroke: BEAM, 'stroke-width': 2.2, opacity: p.g.toFixed(2) }, rays);
-          el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 11, fill: 'none', stroke: BEAM, 'stroke-width': 1.5, opacity: (0.7 * p.g).toFixed(2) }, rays);
-          p.c.setAttribute('r', (3.4 + 2.4 * p.g).toFixed(2)); p.c.setAttribute('fill', HIT);
-        } else { p.c.setAttribute('r', 3.4); p.c.setAttribute('fill', PT); }
+          el('line', { x1: C.x, y1: C.y, x2: (C.x + ux * 480).toFixed(1), y2: (C.y + uy * 480).toFixed(1), stroke: BEAM, 'stroke-width': 1.5, opacity: p.g.toFixed(2) }, rays);
+          el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 8, fill: 'none', stroke: BEAM, 'stroke-width': 1, opacity: (0.7 * p.g).toFixed(2) }, rays);
+          p.c.setAttribute('r', (2.4 + 1.8 * p.g).toFixed(2)); p.c.setAttribute('fill', HIT);
+        } else { p.c.setAttribute('r', 2.4); p.c.setAttribute('fill', PT); }
       }
     }
 
@@ -319,13 +194,13 @@
         var cc = Math.cos(t), ss = Math.sin(t), hit = false;
         for (var m = 0; m < pts.length && !hit; m++) {
           var q = pts[m], qx = O.x + A * (q.i * cc - q.j * ss), qy = O.y + A * (q.i * ss + q.j * cc);
-          if (qy > 20 && qy < H - 20 && Math.abs(Math.hypot(qx - C.x, qy - C.y) - R) < 0.6) hit = true;
+          if (qy > 40 && qy < H - 20 && Math.abs(Math.hypot(qx - C.x, qy - C.y) - R) < 0.5) hit = true;
         }
         if (hit) { theta = t; break; }
       }
       draw(1);
     } else {
-      (function loop() { theta += 0.0016; draw(0.03); requestAnimationFrame(loop); })();
+      (function loop() { theta += 0.0014; draw(0.03); requestAnimationFrame(loop); })();
     }
   })();
   </script>

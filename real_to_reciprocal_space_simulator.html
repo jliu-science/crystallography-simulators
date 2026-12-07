@@ -4,649 +4,396 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Real to Reciprocal Space | Crystallography Simulators</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/theme.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="assets/ui.js"></script>
     <style>
-        :root {
-            --text: #e6eef8;
-            --muted: #a9b8cc;
-            --panel: rgba(6, 18, 25, 0.92);
-            --border: rgba(143, 211, 219, 0.22);
-            --real: #34d399;
-            --recip: #ffd34d;
-            --accent: #38e1ff;
-        }
-        html, body { margin: 0; height: 100%; }
-        body {
-            overflow: hidden; color: var(--text);
-            font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            background: radial-gradient(1100px 760px at 32% 22%, #0f2f3d 0%, #091b25 48%, #040b10 100%);
-            background-attachment: fixed;
-        }
-        :root { --sidebar: 380px; }
-        /* Desktop: both panels live in a right sidebar; the canvas fills only the area to its left */
-        #canvas-container { position: absolute; top: 0; left: 0; bottom: 0; right: var(--sidebar); z-index: 1; }
-
-        #sheet {
-            position: absolute; top: 0; right: 0; bottom: 0; width: var(--sidebar); box-sizing: border-box; z-index: 10;
-            overflow-y: auto; background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-            border-left: 1px solid var(--border); box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
-        }
-
-        .floating-panel { box-sizing: border-box; padding: 24px; font-variant-numeric: tabular-nums; }
-        #panel-right { border-top: 1px solid var(--border); }
-        .panel-title { font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 1.25rem; font-weight: 600; color: var(--text); margin: 0 0 6px; line-height: 1.3; }
-        .panel-sub { font-size: 0.8rem; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
-
-        .control-group { margin-bottom: 18px; }
-        .control-group:last-child { margin-bottom: 0; }
-        .control-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
-        .val-display { color: var(--accent); font-weight: 600; font-size: 0.95rem; font-variant-numeric: tabular-nums;
-            font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-
-        input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 0; height: 20px; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255, 255, 255, 0.18); border-radius: 2px; }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; margin-top: -6px;
-            background: var(--accent); cursor: pointer; border: 2px solid #091b25; box-sizing: content-box;
-            box-shadow: 0 0 0 1px rgba(56, 225, 255, 0.5);
-        }
-        input[type=range]::-moz-range-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255, 255, 255, 0.18); border-radius: 2px; }
-        input[type=range]::-moz-range-thumb {
-            height: 12px; width: 12px; border-radius: 50%; background: var(--accent); cursor: pointer;
-            border: 2px solid #091b25; box-shadow: 0 0 0 1px rgba(56, 225, 255, 0.5);
-        }
-        input[type=range]:focus { outline: none; }
-        input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
-
-        .title-overlay {
-            position: absolute; top: 20px; z-index: 5;
-            font-size: 1rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-            padding: 10px 18px; border-radius: 14px; color: var(--text);
-            background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-            border: 1px solid var(--border); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
-        }
-        #title-real { left: 20px; border-left: 4px solid var(--real); }
-        #title-recip { right: calc(var(--sidebar) + 20px); border-right: 4px solid var(--recip); }
-
-        .stat-box {
-            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(140, 190, 255, 0.16);
-            padding: 14px; border-radius: 12px; margin-top: 14px;
-        }
-        .stat-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 0.88rem; color: var(--muted); }
-        .stat-row:last-of-type { margin-bottom: 0; }
-        .stat-value { font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .text-real { color: var(--real); }
-        .text-recip { color: var(--recip); }
-        .text-main { color: var(--text); }
-        .stat-hint { display: none; margin-top: 10px; font-size: 0.8rem; color: #ffb4a0; line-height: 1.4; }
-        .stat-hint.show { display: block; }
-
-        @media (max-width: 700px) {
-            #canvas-container { right: 0; }
-            #sheet {
-                display: block; position: fixed; top: auto; width: auto; left: 0; right: 0; bottom: 0; z-index: 10; border-left: 0;
-                max-height: 45vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
-                background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-                border-top: 1px solid var(--border); border-radius: 14px 14px 0 0;
-                box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
-            }
-            .floating-panel {
-                position: static; width: auto; padding: 14px 16px; border: 0; border-radius: 0; box-shadow: none;
-                background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
-            }
-            #panel-right { border-top: 1px solid var(--border); }
-            .panel-title { font-size: 1rem; }
-            .panel-sub { margin-bottom: 12px; }
-            .control-group { margin-bottom: 12px; }
-            .title-overlay { top: 8px; font-size: 0.58rem; padding: 6px 8px; letter-spacing: 0.04em; max-width: 46vw; border-radius: 10px; line-height: 1.25; }
-            #title-real { left: 8px; border-left-width: 3px; }
-            #title-recip { right: 8px; border-right-width: 3px; text-align: right; }
+        html, body { height: 100%; }
+        body { display: grid; grid-template-columns: minmax(0, 1fr) 356px; overflow: hidden; }
+        .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px; min-height: 0; }
+        .panel { min-height: 0; overflow-y: auto; background: var(--sheet); border-left: 1px solid var(--line); padding: 16px 22px 20px; }
+        .bar { text-decoration: overline; text-decoration-thickness: 1px; }
+        .system { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; padding: 7px 10px; border: 1px solid var(--line); border-left: 2px solid var(--jade); border-radius: 4px; background: var(--paper); }
+        .system-name { font: 600 12px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--jade); }
+        .system-meta { font: 400 12px/1.2 var(--mono); color: var(--ink-2); }
+        .system-meta i { font-family: var(--serif); font-size: 13.5px; }
+        .vp-sys { font-style: normal; font-family: var(--sans); font-size: 11.5px; color: rgba(235,232,224,.5); }
+        .zero-hint { display: none; margin: 8px 0 0; font-size: 12px; color: var(--accent); }
+        .zero-hint.show { display: block; }
+        .key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--muted); }
+        .key li { display: flex; align-items: center; gap: 7px; }
+        .key i { flex: none; width: 14px; height: 2px; border-radius: 1px; }
+        .key i.dot { width: 7px; height: 7px; border-radius: 50%; margin: 0 3.5px; }
+        @media (max-width: 860px) {
+            html, body { height: auto; }
+            body { display: block; overflow: auto; }
+            .stage { grid-template-columns: 1fr; }
+            .stage .vp { height: 44vh; min-height: 260px; }
+            .panel { border-left: 0; border-top: 1px solid var(--line); }
         }
     </style>
-<style>.github-star{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;margin-bottom:14px;border:1px solid #4f7f88;border-radius:8px;color:#e6eef8;background:#123a43;text-decoration:none;font:600 13px/1.3 DengXian,"等线",system-ui,sans-serif;white-space:nowrap}.github-star:hover{background:#1b4d58}.github-star:focus-visible{outline:2px solid #38e1ff;outline-offset:3px}</style>
-<style>.home-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;color:#8fd3db;text-decoration:none;font:600 13px/1.3 DengXian,"等线",system-ui,sans-serif}.home-link:hover{color:#fff}.home-link:focus-visible{outline:2px solid #8fd3db;outline-offset:3px;border-radius:4px}.top-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}</style>
 </head>
 <body>
+    <main class="stage" aria-label="3D views">
+        <div class="vp" id="vp-real">
+            <span class="vp-tag">Real space <span class="vp-sys">· simple cubic</span></span>
+            <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
+        </div>
+        <div class="vp" id="vp-recip">
+            <span class="vp-tag">Reciprocal space <span class="vp-sys">· simple cubic, a* = 1/a</span></span>
+            <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
+        </div>
+    </main>
 
-    <!-- On-screen Titles -->
-    <div id="title-real" class="title-overlay">Real Space (Crystal Lattice)</div>
-    <div id="title-recip" class="title-overlay">Reciprocal Space (Diffraction Lattice)</div>
-
-    <div id="sheet">
-    <!-- Left UI Panel (Controls) -->
-    <div id="panel-left" class="floating-panel">
-        <div class="top-links"><a class="home-link" href="index.html">← All simulators</a><a class="github-star" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Leave your star if you found it helpful" aria-label="Star this project on GitHub - leave your star if you found it helpful">&#9734; Found this useful? Star it on GitHub</a></div>
-        <h1 class="panel-title">Crystal Parameters</h1>
-        <p class="panel-sub">Control lattice spacing &amp; Miller indices</p>
-
-        <div class="control-group">
-            <div class="control-label">
-                <span>Lattice Constant (a)</span>
-                <span id="val-a" class="val-display">4.00 Å</span>
-            </div>
-            <input type="range" id="slider-a" min="3.0" max="7.0" step="0.1" value="4.0" aria-label="Lattice constant a">
+    <aside class="panel" aria-label="Controls">
+        <div class="panel-head">
+            <a class="back" href="index.html">← All simulators</a>
+            <span class="sep" aria-hidden="true"></span>
+            <span class="here">Real to Reciprocal</span>
+            <a class="gh-pill" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Source on GitHub — leave a star if you found it helpful">GitHub ↗</a>
         </div>
 
-        <div class="control-group">
-            <div class="control-label"><span>Miller Index (h)</span> <span id="val-h" class="val-display">1</span></div>
-            <input type="range" id="slider-h" min="-4" max="4" step="1" value="1" aria-label="Miller index h">
+        <h1 class="panel-title">Real to Reciprocal Space</h1>
+        <div class="system"><span class="system-name">Simple cubic</span><span class="system-meta">cP · <i>a</i> = <i>b</i> = <i>c</i> · α = β = γ = 90°</span></div>
+        <p class="panel-sub">Every family of parallel (hkl) planes collapses to one reciprocal-lattice point.</p>
+
+        <div class="field">
+            <div class="field-label"><span>Lattice constant <i class="serif">a</i></span><span id="val-a" class="num">4.00 Å</span></div>
+            <input type="range" class="range" id="slider-a" min="3.0" max="7.0" step="0.1" value="4.0" aria-label="Lattice constant a">
+            <div class="field-ends"><span>3 Å</span><span>7 Å</span></div>
         </div>
 
-        <div class="control-group">
-            <div class="control-label"><span>Miller Index (k)</span> <span id="val-k" class="val-display">1</span></div>
-            <input type="range" id="slider-k" min="-4" max="4" step="1" value="1" aria-label="Miller index k">
+        <div class="section-label">Miller indices (h k l)</div>
+        <div class="steppers">
+            <div class="stepper" id="st-h" data-name="h" data-min="-4" data-max="4" data-value="1"></div>
+            <div class="stepper" id="st-k" data-name="k" data-min="-4" data-max="4" data-value="1"></div>
+            <div class="stepper" id="st-l" data-name="l" data-min="-4" data-max="4" data-value="0"></div>
         </div>
+        <p class="note">Click a value and use the arrow keys, or scroll over it, to step.</p>
 
-        <div class="control-group">
-            <div class="control-label"><span>Miller Index (l)</span> <span id="val-l" class="val-display">0</span></div>
-            <input type="range" id="slider-l" min="-4" max="4" step="1" value="0" aria-label="Miller index l">
-        </div>
-    </div>
+        <div class="section-label">Mapping physics</div>
+        <table class="data-table">
+            <tr><th>Crystal system</th><td>Cubic, primitive (P)</td></tr>
+            <tr><th>Plane family</th><td id="stat-hkl">(110)</td></tr>
+            <tr><th>Plane spacing <i>d</i> = <i>a</i> / √(h² + k² + l²)</th><td id="stat-d">2.828 Å</td></tr>
+            <tr><th>Reciprocal length |<i>G</i>| = 1/<i>d</i></th><td id="stat-g">0.354 Å⁻¹</td></tr>
+            <tr><th>Reciprocal unit <i>a</i>* = 1/<i>a</i></th><td id="stat-astar">0.250 Å⁻¹</td></tr>
+        </table>
+        <p id="stat-hint" class="zero-hint">(000) is not a plane — choose a non-zero index.</p>
 
-    <!-- Right UI Panel (Information) -->
-    <div id="panel-right" class="floating-panel">
-        <h2 class="panel-title">Mapping Physics</h2>
-        <p class="panel-sub" style="margin-bottom:0">
-            Each set of planes (hkl) with spacing d maps to one reciprocal-lattice point at distance |G| = 1/d along the plane normal.
-        </p>
-
-        <div class="stat-box">
-            <div class="stat-row">
-                <span>Selected Plane (hkl):</span>
-                <span id="stat-hkl" class="stat-value text-main">(1, 1, 0)</span>
-            </div>
-            <div class="stat-row">
-                <span>Plane Spacing (d):</span>
-                <span id="stat-d" class="stat-value text-real">1.41 Å</span>
-            </div>
-            <div class="stat-row">
-                <span>Reciprocal Dist (|G| = 1/d):</span>
-                <span id="stat-g" class="stat-value text-recip">0.71 Å⁻¹</span>
-            </div>
-            <div id="stat-hint" class="stat-hint">(000) is not a plane — choose a non-zero index</div>
-        </div>
-    </div>
-    </div>
-
-    <div id="canvas-container"></div>
+        <ul class="key" aria-label="Key">
+            <li><i style="background:#6cb8a6"></i>(hkl) planes</li>
+            <li><i style="background:#dc7b62"></i>Plane normal <span class="serif">&nbsp;n</span></li>
+            <li><i class="dot" style="background:#6e7482"></i>Reciprocal points</li>
+            <li><i style="background:#e5b567"></i>Vector <span class="serif">&nbsp;G(hkl)</span></li>
+        </ul>
+    </aside>
 
     <script>
-        // --- Global State & Configuration ---
-        let params = {
-            a: 4.0,      // Real lattice constant
-            h: 1,        // Miller index h
-            k: 1,        // Miller index k
-            l: 0         // Miller index l
-        };
-
+    (function () {
+        'use strict';
+        const params = { a: 4.0, h: 1, k: 1, l: 0 };
         const recipN = () => Math.max(2, Math.abs(params.h), Math.abs(params.k), Math.abs(params.l));
-        let recipBuiltN = 0;
-        const VISUAL_SCALE = 5.0; // Base scale for rendering distances
-        // Orthographic camera: parallel lattice planes stay exactly parallel on screen when you rotate the view
-        // (a plane seen edge-on is a line, and so are all the planes parallel to it). Depth comes from shading, fog and overlap.
-        const CAMERA_PULLBACK = 3;          // camera distance factor; only affects fog and clipping for an orthographic view
-        const LABEL_BOOST = 1.6;            // overall label size factor
-        let orthoHalfHeight = 36 * Math.tan(22.5 * Math.PI / 180);
-        const CENTER_REAL = new THREE.Vector3(-8, 0, 0);
-        const CENTER_RECIP = new THREE.Vector3(8, 0, 0);
-        const THICKNESS = 0.045;  // Line thickness
+        const REAL_UNIT = 1.25;      // scene units per Å in real space
+        const RECIP_UNIT = 16;       // scene units per Å⁻¹ in reciprocal space
+        const FIT = { real: 12, recip: 11.5 };   // half-size of the opening frame in scene units
+        const VIEW_DIR = new THREE.Vector3(0.62, 0.40, 1).normalize();
+        const CAM_DIST = 60;
+        const T = 0.045;             // line thickness
 
-        let scene, camera, renderer, controls;
+        // --- Materials: mineral optics ---
+        const M = {
+            atom: new THREE.MeshPhongMaterial({ color: 0xebe8e0, shininess: 40, specular: 0x3a3833 }),
+            atomOn: new THREE.MeshPhongMaterial({ color: 0x8bd1c1, shininess: 50, specular: 0x2a3f3a, emissive: 0x0d2a24 }),
+            plane: new THREE.MeshBasicMaterial({ color: 0x6cb8a6, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }),
+            planeMid: new THREE.MeshBasicMaterial({ color: 0x6cb8a6, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+            planeEdge: new THREE.LineBasicMaterial({ color: 0x8bd1c1, transparent: true, opacity: 0.26 }),
+            planeEdgeMid: new THREE.LineBasicMaterial({ color: 0x8bd1c1, transparent: true, opacity: 0.85 }),
+            normal: new THREE.MeshBasicMaterial({ color: 0xdc7b62 }),
+            dim: new THREE.MeshBasicMaterial({ color: 0xebe8e0, transparent: true, opacity: 0.7 }),
+            realEdge: new THREE.LineBasicMaterial({ color: 0x5a5f6b, transparent: true, opacity: 0.5 }),
 
-        // Groups for managing 3D objects
-        const groups = {
-            realGrid: new THREE.Group(),
-            realLattice: new THREE.Group(),
-            realPlanes: new THREE.Group(),
-            realVector: new THREE.Group(),
-            recipGrid: new THREE.Group(),
-            recipLattice: new THREE.Group(),
-            recipVector: new THREE.Group()
+            point: new THREE.MeshPhongMaterial({ color: 0x6e7482, shininess: 20, specular: 0x22252b }),
+            pointOrigin: new THREE.MeshPhongMaterial({ color: 0xebe8e0, shininess: 40, specular: 0x3a3833 }),
+            pointActive: new THREE.MeshPhongMaterial({ color: 0xe5b567, shininess: 70, specular: 0x7a6038, emissive: 0x1e1406 }),
+            halo: new THREE.MeshBasicMaterial({ color: 0xe5b567, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }),
+            gVec: new THREE.MeshBasicMaterial({ color: 0xe5b567 }),
+            recipEdge: new THREE.LineBasicMaterial({ color: 0x4a4f5a, transparent: true, opacity: 0.32 })
+        };
+        const G = {
+            atom: new THREE.SphereGeometry(0.22, 24, 24),
+            atomO: new THREE.SphereGeometry(0.3, 24, 24),
+            point: new THREE.SphereGeometry(0.15, 16, 16),
+            pointO: new THREE.SphereGeometry(0.22, 20, 20),
+            halo: new THREE.SphereGeometry(0.55, 24, 24)
         };
 
-        // --- Core Materials ---
-        const materials = {
-            atom: new THREE.MeshPhongMaterial({ color: 0xb8c4d6, shininess: 70, specular: 0x6b7890 }),
-            atomCenter: new THREE.MeshPhongMaterial({ color: 0x34d399, shininess: 70, specular: 0x66ffcc }),
-
-            recipPoint: new THREE.MeshPhongMaterial({ color: 0xa8923f, shininess: 50, specular: 0x6b5a2a }),
-            recipActive: new THREE.MeshPhongMaterial({ color: 0xffd34d, shininess: 80, specular: 0xfff0b0, emissive: 0x4a3a00 }),
-            recipCenter: new THREE.MeshPhongMaterial({ color: 0xf4f7ff, shininess: 80, specular: 0xffffff }),
-            halo: new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }),
-
-            plane: new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }),
-            planeCentre: new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }),
-            planeEdge: new THREE.LineBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.75 }),
-            planeEdgeCentre: new THREE.LineBasicMaterial({ color: 0x9af0c8, transparent: true, opacity: 0.95 }),
-            atomOnPlane: new THREE.MeshPhongMaterial({ color: 0x6ee7b7, shininess: 80, specular: 0xccffee, emissive: 0x0a3a2a }),
-
-            vectorReal: new THREE.MeshBasicMaterial({ color: 0xff4d5e }),
-            vectorRecip: new THREE.MeshBasicMaterial({ color: 0xffd34d }),
-            dim: new THREE.MeshBasicMaterial({ color: 0xd9ffee }),
-
-            realLatticeLine: new THREE.LineBasicMaterial({ color: 0x4b5d7a, transparent: true, opacity: 0.6 }),
-            recipLatticeLine: new THREE.LineBasicMaterial({ color: 0x6b5a2a, transparent: true, opacity: 0.25 })
-        };
-
-        const atomGeo = new THREE.SphereGeometry(0.22, 24, 24);
-        const atomCenterGeo = new THREE.SphereGeometry(0.3, 24, 24);
-        const recipGeo = new THREE.SphereGeometry(0.16, 16, 16);
-        const recipCenterGeo = new THREE.SphereGeometry(0.24, 20, 20);
-
-        init();
-        animate();
-
-        function init() {
-            const container = document.getElementById('canvas-container');
-
-            // 1. Scene Setup
-            scene = new THREE.Scene();
-            scene.fog = new THREE.FogExp2(0x091b25, 0.011 / CAMERA_PULLBACK);
-
-            // 2. Camera Setup (both spaces side-by-side)
-            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
-
-            // 3. Renderer Setup
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
+        // --- One dark viewport = scene + orthographic camera + renderer + controls ---
+        function makeView(id, fit) {
+            const el = document.getElementById(id);
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x16181d, CAM_DIST - 6, CAM_DIST + 48);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+            const key = new THREE.DirectionalLight(0xfff3e4, 0.95); key.position.set(14, 22, 18); scene.add(key);
+            const rim = new THREE.DirectionalLight(0x9aa6bd, 0.32); rim.position.set(-16, -8, -14); scene.add(rim);
+            const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+            camera.position.copy(VIEW_DIR).multiplyScalar(CAM_DIST);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.sortObjects = true;
-            container.appendChild(renderer.domElement);
-
-            // 4. Lighting
-            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-            const keyLight = new THREE.DirectionalLight(0xffffff, 1.15); keyLight.position.set(14, 22, 18); scene.add(keyLight);
-            const rimLight = new THREE.DirectionalLight(0x7fb2ff, 0.45); rimLight.position.set(-16, -8, -14); scene.add(rimLight);
-
-            // 5. OrbitControls
-            fitCamera();
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = false; // no inertia: the view stops as soon as the pointer stops
-            controls.target.set(0, window.innerWidth < 700 ? -8 : -3, 0);
-
-            // 6. Add Groups
-            Object.values(groups).forEach(g => scene.add(g));
-
-            drawEnvironment();
-            rebuildAll();
-            setupEvents();
+            renderer.setClearColor(0x000000, 0);
+            el.appendChild(renderer.domElement);
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = false;
+            controls.minZoom = 0.35; controls.maxZoom = 6;
+            const v = { el, scene, camera, renderer, controls, fit, labels: [], halfH: fit };
+            const resize = () => {
+                const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight), asp = w / h;
+                v.halfH = Math.max(fit, fit / asp);
+                camera.left = -v.halfH * asp; camera.right = v.halfH * asp; camera.top = v.halfH; camera.bottom = -v.halfH;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h, false);
+            };
+            new ResizeObserver(resize).observe(el);
+            resize();
+            return v;
         }
 
-        // Pull the camera back on narrow / tall viewports so both spaces stay visible
-        function fitCamera() {
-            const c = document.getElementById('canvas-container');
-            const aspect = c.clientWidth / c.clientHeight;
-            const k = Math.max(1, 1.7 / aspect);
-            orthoHalfHeight = 36 * k * Math.tan(22.5 * Math.PI / 180);
-            camera.position.set(0, 12 * k * CAMERA_PULLBACK, 36 * k * CAMERA_PULLBACK);
-            applyOrthoFrustum(aspect);
-        }
+        const real = makeView('vp-real', FIT.real);
+        const recip = makeView('vp-recip', FIT.recip);
 
-        function applyOrthoFrustum(aspect) {
-            camera.left = -orthoHalfHeight * aspect; camera.right = orthoHalfHeight * aspect;
-            camera.top = orthoHalfHeight; camera.bottom = -orthoHalfHeight;
-            camera.updateProjectionMatrix();
+        // Rotating either view turns the other one with it (same orbit, same zoom)
+        let syncing = false;
+        function link(src, dst) {
+            src.controls.addEventListener('change', () => {
+                if (syncing) return;
+                syncing = true;
+                dst.controls.target.copy(src.controls.target);
+                dst.camera.position.copy(src.camera.position);
+                dst.camera.quaternion.copy(src.camera.quaternion);
+                dst.camera.zoom = src.camera.zoom;
+                dst.camera.updateProjectionMatrix();
+                dst.controls.update();
+                syncing = false;
+            });
         }
+        link(real, recip); link(recip, real);
+        UI.viewport(real.el, [real.controls]);
+        UI.viewport(recip.el, []);
 
-        // Sprite label from a high-res canvas, dark pill background, always on top
-        function makeLabel(text, color = '#e6eef8', worldHeight = 0.9) {
-            const fontPx = 56, pad = 22;
-            const c = document.createElement('canvas');
-            const ctx = c.getContext('2d');
-            const font = `600 ${fontPx}px DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-            ctx.font = font;
-            const w = Math.ceil(ctx.measureText(text).width) + pad * 2;
-            const h = fontPx + pad;
-            c.width = w; c.height = h;
-            ctx.font = font;
-            ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
-            ctx.strokeStyle = 'rgba(140, 190, 255, 0.35)';
-            ctx.lineWidth = 3;
-            const r = h / 2;
-            ctx.beginPath();
-            ctx.moveTo(r, 1.5); ctx.lineTo(w - r, 1.5);
-            ctx.arc(w - r, h / 2, r - 1.5, -Math.PI / 2, Math.PI / 2);
-            ctx.lineTo(r, h - 1.5);
-            ctx.arc(r, h / 2, r - 1.5, Math.PI / 2, Math.PI * 1.5);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = color;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(text, w / 2, h / 2 + 2);
-            const tex = new THREE.CanvasTexture(c);
-            tex.minFilter = THREE.LinearFilter;
-            const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false });
-            const sprite = new THREE.Sprite(mat);
-            sprite.scale.set(worldHeight * w / h, worldHeight, 1);
-            sprite.userData.baseScale = [worldHeight * w / h, worldHeight];
-            sprite.renderOrder = 999;
-            return sprite;
+        const realG = { atoms: new THREE.Group(), edges: new THREE.Group(), planes: new THREE.Group(), marks: new THREE.Group() };
+        const recipG = { points: new THREE.Group(), edges: new THREE.Group(), marks: new THREE.Group() };
+        Object.values(realG).forEach(g => real.scene.add(g));
+        Object.values(recipG).forEach(g => recip.scene.add(g));
+
+        // --- Helpers ---
+        function rod(p1, p2, mat, r) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, p1.distanceTo(p2), 12, 1), mat);
+            m.position.copy(p1).lerp(p2, 0.5);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+            return m;
         }
-
-        // Dispose children (geometries are shared for atoms, so only dispose sprites' textures and own geometry)
-        function clearGroup(g) {
+        function cone(tip, dir, mat, r, len) {
+            const m = new THREE.Mesh(new THREE.ConeGeometry(r, len, 24), mat);
+            m.position.copy(tip).addScaledVector(dir, -len / 2);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+            return m;
+        }
+        function clear(g) {
             g.children.slice().forEach(ch => {
                 if (ch.isSprite) { ch.material.map.dispose(); ch.material.dispose(); }
-                else if (ch.geometry && !ch.userData.sharedGeo) ch.geometry.dispose();
-                if (ch.children && ch.children.length) ch.children.forEach(c2 => { if (c2.geometry) c2.geometry.dispose(); });
+                else if (ch.geometry && !ch.userData.shared) ch.geometry.dispose();
             });
             g.clear();
         }
-
-        // Helper for 3D thick cylinder vector lines
-        function createThickLine(p1, p2, material, radius = THICKNESS) {
-            const distance = p1.distanceTo(p2);
-            const geometry = new THREE.CylinderGeometry(radius, radius, distance, 12, 1, false);
-            const cylinder = new THREE.Mesh(geometry, material);
-            cylinder.position.copy(p1).lerp(p2, 0.5);
-
-            const direction = new THREE.Vector3().subVectors(p2, p1).normalize();
-            const quaternion = new THREE.Quaternion();
-            quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-            cylinder.applyQuaternion(quaternion);
-
-            return cylinder;
-        }
-
-        // Cone arrowhead whose tip sits at `tip`, pointing along unit `dir`
-        function createArrowHead(tip, dir, material, radius, length) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 20), material);
-            cone.position.copy(tip).addScaledVector(dir, -length / 2);
-            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-            return cone;
-        }
-
-        // Nearest-neighbour edges of an n x n x n grid (indices -N..N)
-        function latticeEdges(N, spacing, center) {
+        function edges(N, s) {
             const pts = [];
             for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) for (let k = -N; k <= N; k++) {
-                const p = new THREE.Vector3(center.x + i * spacing, center.y + j * spacing, center.z + k * spacing);
-                if (i < N) pts.push(p, new THREE.Vector3(p.x + spacing, p.y, p.z));
-                if (j < N) pts.push(p, new THREE.Vector3(p.x, p.y + spacing, p.z));
-                if (k < N) pts.push(p, new THREE.Vector3(p.x, p.y, p.z + spacing));
+                const p = new THREE.Vector3(i * s, j * s, k * s);
+                if (i < N) pts.push(p, new THREE.Vector3(p.x + s, p.y, p.z));
+                if (j < N) pts.push(p, new THREE.Vector3(p.x, p.y + s, p.z));
+                if (k < N) pts.push(p, new THREE.Vector3(p.x, p.y, p.z + s));
             }
             return new THREE.BufferGeometry().setFromPoints(pts);
         }
-
-        function drawEnvironment() {
-            // Divider line in the middle
-            const lineGeo = new THREE.BufferGeometry().setFromPoints([
-                new THREE.Vector3(0, -16, 0),
-                new THREE.Vector3(0, 16, 0)
-            ]);
-            const lineMat = new THREE.LineDashedMaterial({ color: 0x4b5d7a, dashSize: 0.5, gapSize: 0.5 });
-            const line = new THREE.Line(lineGeo, lineMat);
-            line.computeLineDistances();
-            scene.add(line);
-
-            // Floor Grids
-            const gridReal = new THREE.GridHelper(12, 12, 0x2f6b55, 0x1e3a33);
-            gridReal.position.copy(CENTER_REAL);
-            gridReal.position.y = -6;
-            scene.add(gridReal);
-
-            const gridRecip = new THREE.GridHelper(12, 12, 0x6b5a2a, 0x3a321c);
-            gridRecip.position.copy(CENTER_RECIP);
-            gridRecip.position.y = -6;
-            scene.add(gridRecip);
+        // label: text sprite placed at pos; anchor = sprite.center (0..1), e.g. [0, 0.5] = text starts at pos
+        function label(view, group, text, pos, opts, anchor) {
+            const s = UI.textSprite(text, opts);
+            s.position.copy(pos);
+            if (anchor) s.center.set(anchor[0], anchor[1]);
+            group.add(s);
+            return s;
         }
+        const SERIF = { family: '"Newsreader", Georgia, serif', italic: true, weight: 500 };
+        const fmtIdx = (v) => (v < 0 ? '~' + Math.abs(v) : String(v));
+        const hklText = () => {
+            const big = [params.h, params.k, params.l].some(v => Math.abs(v) > 9);
+            return [params.h, params.k, params.l].map(fmtIdx).join(big ? ' ' : '');
+        };
+        const hklHTML = () => [params.h, params.k, params.l].map(v => v < 0 ? '<span class="bar">' + Math.abs(v) + '</span>' : v).join('');
 
-        function rebuildAll() {
-            buildRealSpace();
-            buildReciprocalSpace();
-            updateMapping();
-        }
-
-        function buildRealSpace() {
-            groups.realGrid.clear();
-            clearGroup(groups.realLattice);
-            const N = 1; // 3x3x3 grid (-1 to 1)
-            const spacing = params.a * (VISUAL_SCALE / 4.0);
-
-            for (let i = -N; i <= N; i++) {
-                for (let j = -N; j <= N; j++) {
-                    for (let k = -N; k <= N; k++) {
-                        const isOrigin = (i === 0 && j === 0 && k === 0);
-                        const atom = new THREE.Mesh(isOrigin ? atomCenterGeo : atomGeo, isOrigin ? materials.atomCenter : materials.atom);
-                        atom.userData.sharedGeo = true;
-                        atom.userData.ijk = [i, j, k];
-                        atom.position.set(
-                            CENTER_REAL.x + i * spacing,
-                            CENTER_REAL.y + j * spacing,
-                            CENTER_REAL.z + k * spacing
-                        );
-                        groups.realGrid.add(atom);
-                    }
-                }
+        // --- Builders ---
+        function buildReal() {
+            clear(realG.atoms); clear(realG.edges);
+            const s = params.a * REAL_UNIT;
+            for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+                const o = !i && !j && !k;
+                const m = new THREE.Mesh(o ? G.atomO : G.atom, M.atom);
+                m.userData = { shared: true, ijk: [i, j, k], origin: o };
+                m.position.set(i * s, j * s, k * s);
+                realG.atoms.add(m);
             }
-
-            groups.realLattice.add(new THREE.LineSegments(latticeEdges(N, spacing, CENTER_REAL), materials.realLatticeLine));
+            realG.edges.add(new THREE.LineSegments(edges(1, s), M.realEdge));
         }
-
-        function buildReciprocalSpace() {
-            recipBuiltN = recipN();
-            groups.recipGrid.clear();
-            clearGroup(groups.recipLattice);
-
-            const a_star = (1.0 / params.a) * (VISUAL_SCALE * 4.0);
-            // Show a 5x5x5 block of reciprocal points; grow it only when a higher-order (hkl) needs more
-            const N = recipN();
-
-            for (let i = -N; i <= N; i++) {
-                for (let j = -N; j <= N; j++) {
-                    for (let k = -N; k <= N; k++) {
-                        const isOrigin = (i === 0 && j === 0 && k === 0);
-                        const point = new THREE.Mesh(isOrigin ? recipCenterGeo : recipGeo, isOrigin ? materials.recipCenter : materials.recipPoint);
-                        point.position.set(
-                            CENTER_RECIP.x + i * a_star,
-                            CENTER_RECIP.y + j * a_star,
-                            CENTER_RECIP.z + k * a_star
-                        );
-                        point.userData = { h: i, k: j, l: k, sharedGeo: true };
-                        groups.recipGrid.add(point);
-                    }
-                }
+        let builtN = 0;
+        function buildRecip() {
+            builtN = recipN();
+            clear(recipG.points); clear(recipG.edges);
+            const s = RECIP_UNIT / params.a, N = builtN;
+            for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) for (let k = -N; k <= N; k++) {
+                const o = !i && !j && !k;
+                const m = new THREE.Mesh(o ? G.pointO : G.point, o ? M.pointOrigin : M.point);
+                m.userData = { shared: true, hkl: [i, j, k], origin: o };
+                m.position.set(i * s, j * s, k * s);
+                recipG.points.add(m);
             }
-
-            groups.recipLattice.add(new THREE.LineSegments(latticeEdges(N, a_star, CENTER_RECIP), materials.recipLatticeLine));
-        }
-
-        // The (hkl) family: one square sheet per lattice plane that passes through atoms.
-        // All sheets have the same size and the same orientation, so they stay parallel from every viewpoint.
-        function buildPlaneFamily(dir, visual_d) {
-            const N = 1, spacing = params.a * (VISUAL_SCALE / 4.0);
-            const mMax = Math.min(12, N * (Math.abs(params.h) + Math.abs(params.k) + Math.abs(params.l)));
-            const side = spacing * 3.0;
-            const geo = new THREE.PlaneGeometry(side, side);
-            const edges = new THREE.EdgesGeometry(geo);
-            const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-            for (let m = -mMax; m <= mMax; m++) {
-                const centre = m === 0;
-                const sheet = new THREE.Mesh(geo, centre ? materials.planeCentre : materials.plane);
-                sheet.quaternion.copy(quaternion);
-                sheet.position.copy(CENTER_REAL).addScaledVector(dir, m * visual_d);
-                sheet.renderOrder = 2;
-                sheet.add(new THREE.LineSegments(edges, centre ? materials.planeEdgeCentre : materials.planeEdge));
-                groups.realPlanes.add(sheet);
-            }
-        }
-
-        // Atoms on the central plane (the one through the origin) are highlighted
-        function highlightAtomsOnCentralPlane(active) {
-            groups.realGrid.children.forEach(atom => {
-                const [i, j, k] = atom.userData.ijk;
-                const isOrigin = i === 0 && j === 0 && k === 0;
-                const on = active && (params.h * i + params.k * j + params.l * k) === 0;
-                atom.material = isOrigin ? materials.atomCenter : (on ? materials.atomOnPlane : materials.atom);
-                const s = on && !isOrigin ? 1.25 : 1;
-                atom.scale.set(s, s, s);
-            });
+            recipG.edges.add(new THREE.LineSegments(edges(N, s), M.recipEdge));
         }
 
         function updateMapping() {
-            clearGroup(groups.realPlanes);
-            clearGroup(groups.realVector);
-            clearGroup(groups.recipVector);
-
+            clear(realG.planes); clear(realG.marks); clear(recipG.marks);
             const { h, k, l, a } = params;
+            const zero = !h && !k && !l;
+            const s = a * REAL_UNIT, sr = RECIP_UNIT / a;
 
-            // Origin labels (always shown)
-            const oR = makeLabel('O', '#e6eef8', 1.04);
-            oR.position.copy(CENTER_REAL).add(new THREE.Vector3(0, 0.85, 0));
-            groups.realVector.add(oR);
-            const oG = makeLabel('O', '#f4f7ff', 1.04);
-            oG.position.copy(CENTER_RECIP).add(new THREE.Vector3(0, 0.85, 0));
-            groups.recipVector.add(oG);
+            label(real, realG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#ebe8e0' }, SERIF), [1.7, -0.5]);
+            label(recip, recipG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#ebe8e0' }, SERIF), [1.7, -0.5]);
 
-            if (h === 0 && k === 0 && l === 0) {
-                updateUI(0, 0);
-                resetReciprocalHighlight();
-                highlightAtomsOnCentralPlane(false);
-                return;
+            realG.atoms.children.forEach(m => {
+                const [i, j, kk] = m.userData.ijk;
+                const on = !zero && !m.userData.origin && h * i + k * j + l * kk === 0;
+                m.material = on ? M.atomOn : M.atom;
+                m.scale.setScalar(on ? 1.18 : 1);
+            });
+            recipG.points.children.forEach(m => {
+                if (m.userData.origin) return;
+                m.material = M.point; m.scale.setScalar(1);
+            });
+            updateTable(zero);
+            if (zero) return;
+
+            const n = new THREE.Vector3(h, k, l), dA = a / n.length(), dir = n.clone().normalize(), dv = dA * REAL_UNIT;
+
+            // (hkl) family: equal parallel sheets through the 3×3×3 block
+            const mMax = Math.min(12, Math.abs(h) + Math.abs(k) + Math.abs(l));
+            const side = s * 2.9;
+            const geo = new THREE.PlaneGeometry(side, side), eg = new THREE.EdgesGeometry(geo);
+            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+            for (let m = -mMax; m <= mMax; m++) {
+                const mid = m === 0;
+                const sheet = new THREE.Mesh(geo, mid ? M.planeMid : M.plane);
+                sheet.userData.shared = true;
+                sheet.quaternion.copy(q);
+                sheet.position.copy(dir).multiplyScalar(m * dv);
+                sheet.renderOrder = 2;
+                const e = new THREE.LineSegments(eg, mid ? M.planeEdgeMid : M.planeEdge);
+                e.userData.shared = true;
+                sheet.add(e);
+                realG.planes.add(sheet);
             }
 
-            // Physics Calculations
-            const normal = new THREE.Vector3(h, k, l);
-            const hkl_magnitude = normal.length();
-            const d = a / hkl_magnitude;
-            const g_mag = 1.0 / d;
+            // Plane normal n, length d, with a fine arrowhead
+            const tip = dir.clone().multiplyScalar(dv);
+            const headL = Math.min(0.6, dv * 0.35), headR = T * 3.4;
+            realG.marks.add(rod(new THREE.Vector3(), tip.clone().addScaledVector(dir, -headL * 0.9), M.normal, T * 1.2));
+            realG.marks.add(cone(tip, dir, M.normal, headR, headL));
+            label(real, realG.marks, 'n', tip.clone().addScaledVector(dir, 0.35), Object.assign({ px: 16, color: '#e8957f' }, SERIF), [-0.15, 0.1]);
 
-            updateUI(d, g_mag);
-
-            const dir = normal.clone().normalize();
-
-            // 1. Draw Real Space Planes: the whole (hkl) family through the crystal block
-            const visual_d = d * (VISUAL_SCALE / 4.0);
-            buildPlaneFamily(dir, visual_d);
-            highlightAtomsOnCentralPlane(true);
-
-            // Real Space Normal Vector with arrowhead
-            const headLen = 0.7, headR = THICKNESS * 1.4 * 3.2;
-            const pRealStart = CENTER_REAL.clone();
-            const pRealEnd = CENTER_REAL.clone().add(dir.clone().multiplyScalar(visual_d));
-            const shaftEnd = pRealEnd.clone().addScaledVector(dir, -headLen * 0.9);
-            groups.realVector.add(createThickLine(pRealStart, shaftEnd, materials.vectorReal, THICKNESS * 1.4));
-            groups.realVector.add(createArrowHead(pRealEnd, dir, materials.vectorReal, headR, headLen));
-
-            const nLabel = makeLabel('n (normal)', '#ff8a96', 0.91);
-            nLabel.position.copy(pRealEnd).addScaledVector(dir, 0.9).add(new THREE.Vector3(0, 0.5, 0));
-            groups.realVector.add(nLabel);
-
-            // Dimension marker for d (offset in-plane so it does not overlap the normal)
-            let u = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0));
+            // Spacing marker d, offset sideways within the plane so it never sits on the normal
+            // offset direction: in the plane and across the line of sight, so the marker sits beside the normal on screen
+            let u = new THREE.Vector3().crossVectors(dir, VIEW_DIR);
+            if (u.lengthSq() < 1e-3) u = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0));
             if (u.lengthSq() < 1e-4) u = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(1, 0, 0));
             u.normalize();
-            const off = u.clone().multiplyScalar(2.2);
-            const m0 = CENTER_REAL.clone().add(off);
-            const m1 = m0.clone().addScaledVector(dir, visual_d);
-            groups.realVector.add(createThickLine(m0, m1, materials.dim, 0.022));
-            [m0, m1].forEach(p => {
-                groups.realVector.add(createThickLine(p.clone().addScaledVector(u, -0.35), p.clone().addScaledVector(u, 0.35), materials.dim, 0.022));
+            const m0 = u.clone().multiplyScalar(s * 0.62), m1 = m0.clone().addScaledVector(dir, dv);
+            realG.marks.add(rod(m0, m1, M.dim, 0.018));
+            [m0, m1].forEach(p => realG.marks.add(rod(p.clone().addScaledVector(u, -0.3), p.clone().addScaledVector(u, 0.3), M.dim, 0.018)));
+            label(real, realG.marks, 'd', m0.clone().lerp(m1, 0.5).addScaledVector(u, 0.6), Object.assign({ px: 16, color: '#a9dccf' }, SERIF), [-0.35, 0.5]);
+
+            // Reciprocal: one point lights up, G from the origin to it
+            let target = null;
+            recipG.points.children.forEach(m => {
+                const [i, j, kk] = m.userData.hkl;
+                if (i === h && j === k && kk === l) { m.material = M.pointActive; m.scale.setScalar(1.9); target = m.position.clone(); }
             });
-            const dLabel = makeLabel('d', '#a7f3d0', 1.04);
-            dLabel.position.copy(m0).lerp(m1, 0.5).addScaledVector(u, 0.7);
-            groups.realVector.add(dLabel);
-
-            // 2. Update Reciprocal Space Highlights
-            let targetPos = null;
-            groups.recipGrid.children.forEach(mesh => {
-                if (mesh.userData.h === h && mesh.userData.k === k && mesh.userData.l === l) {
-                    mesh.material = materials.recipActive;
-                    mesh.scale.set(1.8, 1.8, 1.8);
-                    targetPos = mesh.position.clone();
-                } else if (!(mesh.userData.h === 0 && mesh.userData.k === 0 && mesh.userData.l === 0)) {
-                    mesh.material = materials.recipPoint;
-                    mesh.scale.set(1, 1, 1);
-                }
-            });
-
-            // Reciprocal vector G (origin -> active point) with arrowhead and halo
-            if (targetPos) {
-                const gDir = targetPos.clone().sub(CENTER_RECIP).normalize();
-                const activeR = 0.16 * 1.8;
-                const tip = targetPos.clone().addScaledVector(gDir, -activeR);
-                const gHeadLen = 0.75, gHeadR = THICKNESS * 1.6 * 3.0;
-                const gShaftEnd = tip.clone().addScaledVector(gDir, -gHeadLen * 0.9);
-                groups.recipVector.add(createThickLine(CENTER_RECIP.clone(), gShaftEnd, materials.vectorRecip, THICKNESS * 1.6));
-                groups.recipVector.add(createArrowHead(tip, gDir, materials.vectorRecip, gHeadR, gHeadLen));
-
-                const halo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 24), materials.halo);
-                halo.position.copy(targetPos);
-                groups.recipVector.add(halo);
-
-                const gLabel = makeLabel(`G(${h}${k}${l}) = 1/d`, '#ffe38a', 0.98);
-                gLabel.position.copy(CENTER_RECIP).lerp(targetPos, 0.5);
-                gLabel.center.set(0.5, -0.2); // anchor below the label so it always sits above the arrow, at any zoom or label size
-                groups.recipVector.add(gLabel);
+            if (target) {
+                const gd = target.clone().normalize();
+                const gTip = target.clone().addScaledVector(gd, -0.15 * 1.9);
+                const gl = Math.min(0.7, target.length() * 0.3);
+                recipG.marks.add(rod(new THREE.Vector3(), gTip.clone().addScaledVector(gd, -gl * 0.9), M.gVec, T * 1.3));
+                recipG.marks.add(cone(gTip, gd, M.gVec, T * 3.6, gl));
+                const halo = new THREE.Mesh(G.halo, M.halo); halo.userData.shared = true; halo.position.copy(target);
+                recipG.marks.add(halo);
+                label(recip, recipG.marks, 'G(' + hklText() + ') = 1/d', target.clone(), { px: 13, color: '#e5b567', weight: 500 }, [-0.18, -0.6]);
             }
         }
 
-        function resetReciprocalHighlight() {
-            groups.recipGrid.children.forEach(mesh => {
-                if (!(mesh.userData.h === 0 && mesh.userData.k === 0 && mesh.userData.l === 0)) {
-                    mesh.material = materials.recipPoint;
-                    mesh.scale.set(1, 1, 1);
-                }
-            });
-        }
-
-        function updateUI(d, g) {
-            const zero = (params.h === 0 && params.k === 0 && params.l === 0);
-            document.getElementById('stat-hkl').innerText = `(${params.h}, ${params.k}, ${params.l})`;
-            document.getElementById('stat-d').innerText = zero ? "—" : `${d.toFixed(2)} Å`;
-            document.getElementById('stat-g').innerText = zero ? "—" : `${g.toFixed(2)} Å⁻¹`;
+        function updateTable(zero) {
+            const { a, h, k, l } = params;
+            document.getElementById('stat-hkl').innerHTML = '(' + hklHTML() + ')';
+            const d = zero ? 0 : a / Math.hypot(h, k, l);
+            document.getElementById('stat-d').textContent = zero ? '—' : d.toFixed(3) + ' Å';
+            document.getElementById('stat-g').textContent = zero ? '—' : (1 / d).toFixed(3) + ' Å⁻¹';
+            document.getElementById('stat-astar').textContent = (1 / a).toFixed(3) + ' Å⁻¹';
             document.getElementById('stat-hint').classList.toggle('show', zero);
         }
 
-        function setupEvents() {
-            document.getElementById('slider-a').addEventListener('input', (e) => {
-                params.a = parseFloat(e.target.value);
-                document.getElementById('val-a').innerText = params.a.toFixed(2) + ' Å';
-                rebuildAll();
-            });
-
-            const updateIndices = () => {
-                params.h = parseInt(document.getElementById('slider-h').value);
-                params.k = parseInt(document.getElementById('slider-k').value);
-                params.l = parseInt(document.getElementById('slider-l').value);
-
-                document.getElementById('val-h').innerText = params.h;
-                document.getElementById('val-k').innerText = params.k;
-                document.getElementById('val-l').innerText = params.l;
-
-                if (recipN() !== recipBuiltN) buildReciprocalSpace();
+        // --- Controls ---
+        UI.initRanges();
+        document.getElementById('slider-a').addEventListener('input', (e) => {
+            params.a = parseFloat(e.target.value);
+            document.getElementById('val-a').textContent = params.a.toFixed(2) + ' Å';
+            buildReal(); buildRecip(); updateMapping();
+        });
+        ['h', 'k', 'l'].forEach(key => {
+            UI.stepper(document.getElementById('st-' + key), (v) => {
+                params[key] = v;
+                if (recipN() !== builtN) buildRecip();
                 updateMapping();
-            };
+            });
+        });
 
-            document.getElementById('slider-h').addEventListener('input', updateIndices);
-            document.getElementById('slider-k').addEventListener('input', updateIndices);
-            document.getElementById('slider-l').addEventListener('input', updateIndices);
-
-            window.addEventListener('resize', () => {
-                const c = document.getElementById('canvas-container');
-                applyOrthoFrustum(c.clientWidth / c.clientHeight);
-                renderer.setSize(c.clientWidth, c.clientHeight);
+        // --- Labels keep a steady on-screen size; they grow a little when you zoom in ---
+        function sizeLabels(v) {
+            const hPx = Math.max(1, v.el.clientHeight);
+            const z = v.camera.zoom;
+            const unitPerPx = (2 * v.halfH / z) / hPx;
+            const grow = z <= 1 ? 1 : Math.pow(z, 0.45);
+            v.scene.traverse(o => {
+                const L = o.isSprite && o.userData.label;
+                if (!L) return;
+                const hWorld = L.px * L.box * unitPerPx * grow;
+                o.scale.set(hWorld * L.aspect, hWorld, 1);
             });
         }
 
-
-        // Label size: constant on screen when zoomed out; labels grow gently when you zoom in
-        function updateLabelScales() {
-            const z = camera.zoom;
-            const f = LABEL_BOOST * Math.min(8, Math.max(0.15, z <= 1 ? 1 / z : Math.pow(z, -0.55)));
-            [groups.realVector, groups.recipVector].forEach(g => g.children.forEach(ch => {
-                if (!ch.isSprite || !ch.userData.baseScale) return;
-                ch.scale.set(ch.userData.baseScale[0] * f, ch.userData.baseScale[1] * f, 1);
-            }));
+        function frame() {
+            requestAnimationFrame(frame);
+            real.controls.update(); recip.controls.update();
+            [real, recip].forEach(v => { sizeLabels(v); v.renderer.render(v.scene, v.camera); });
         }
 
-        function animate() {
-            requestAnimationFrame(animate);
-            controls.update();
-            updateLabelScales();
-            renderer.render(scene, camera);
+        buildReal(); buildRecip(); updateMapping();
+        frame();
+        // Redraw labels once the web fonts are ready, so the canvas text uses Inter and Newsreader
+        if (document.fonts && document.fonts.load) {
+            Promise.all([document.fonts.load('500 64px "Inter"'), document.fonts.load('italic 500 64px "Newsreader"')])
+                .then(updateMapping, () => {});
         }
+    })();
     </script>
 </body>
 </html>

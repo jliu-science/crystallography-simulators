@@ -1,0 +1,107 @@
+/* Crystallography Simulators — shared design system
+   Museum-grade editorial (plaster-white interface) × matte dark optics (3D viewports) */
+
+:root {
+  --sans: "Inter", "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --paper: #f8f8f6; --band: #ffffff; --sheet: #ffffff; --paper-2: #efeee9;
+  --line: #e2e1dc; --line-strong: #c8c6be;
+  --ink: #141518; --ink-2: #44474e; --muted: #76787e; --faint: #9e9fa4;
+  --accent: #9e3e2a; --amber: #a66a1e; --jade: #1f5e56;
+
+  --vp-bg: radial-gradient(ellipse at 50% 45%, #1c1e24 0%, #131519 100%);
+  --vp-line: #252830;
+  --radius: 6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+a { color: inherit; }
+:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.serif { font-family: var(--serif); font-style: italic; }
+
+/* 5px hairline scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(20, 21, 24, .18) transparent; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(20, 21, 24, .18); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(20, 21, 24, .32); }
+
+/* Thin pill link: GitHub ↗ */
+.gh-pill { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 500 12px/1 var(--sans); letter-spacing: .01em; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: border-color .15s, color .15s; }
+.gh-pill:hover { border-color: var(--ink); color: var(--ink); }
+
+/* Precision range slider: 2px track, ink fill, 12px round thumb. JS sets --pct. */
+input[type=range].range { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; --pct: 50%; --fill: var(--ink); }
+input[type=range].range.amber { --fill: var(--amber); }
+input[type=range].range::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, var(--fill) 0 var(--pct), var(--line-strong) var(--pct) 100%); }
+input[type=range].range::-moz-range-track { height: 2px; border-radius: 2px; background: var(--line-strong); }
+input[type=range].range::-moz-range-progress { height: 2px; border-radius: 2px; background: var(--fill); }
+input[type=range].range::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: #fff; border: 1.5px solid var(--fill); box-shadow: 0 1px 2px rgba(20, 21, 24, .18); transition: transform .12s; }
+input[type=range].range::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 1.5px solid var(--fill); box-shadow: 0 1px 2px rgba(20, 21, 24, .18); }
+input[type=range].range:active::-webkit-slider-thumb { transform: scale(1.15); }
+input[type=range].range:focus { outline: none; }
+input[type=range].range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(20, 21, 24, .14); }
+
+/* Segmented control */
+.seg { display: flex; border: 1px solid var(--line-strong); border-radius: 4px; overflow: hidden; }
+.seg > * { flex: 1; }
+.seg button, .seg label { display: block; margin: 0; padding: 6px 0; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--ink-2);
+  font: 500 12px/1.2 var(--sans); text-align: center; cursor: pointer; transition: background .12s, color .12s; }
+.seg > :first-child, .seg > :first-child label { border-left: 0; }
+.seg button:hover, .seg label:hover { background: var(--paper-2); }
+.seg button.active, .seg label:has(input:checked) { background: var(--ink); color: #fff; }
+.seg input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:focus-visible) { outline: 1.5px solid var(--ink); outline-offset: -3px; }
+.seg small { display: block; margin-top: 2px; font: 400 10.5px/1 var(--mono); opacity: .7; }
+
+/* Integer stepper  [-] [ 1 ] [+] */
+.steppers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stepper { display: grid; gap: 5px; }
+.stepper-name { font: italic 400 15px/1 var(--serif); color: var(--ink-2); text-align: center; }
+.stepper-ctl { display: grid; grid-template-columns: 26px 1fr 26px; height: 30px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--sheet); }
+.stepper-ctl button { border: 0; background: transparent; color: var(--ink-2); font: 400 15px/1 var(--mono); cursor: pointer; padding: 0; }
+.stepper-ctl button:hover { background: var(--paper-2); color: var(--ink); }
+.stepper-ctl button:disabled { color: var(--line-strong); cursor: default; background: transparent; }
+.stepper-ctl button:first-child { border-right: 1px solid var(--line); }
+.stepper-ctl button:last-child { border-left: 1px solid var(--line); }
+.stepper-val { display: grid; place-items: center; font: 500 14px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); cursor: ns-resize; user-select: none; }
+.stepper-val:focus-visible { outline: 1.5px solid var(--ink); outline-offset: -2px; }
+
+/* Hairline data table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.data-table th, .data-table td { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; color: var(--ink-2); }
+.data-table tr:first-child th, .data-table tr:first-child td { border-top: 1px solid var(--ink); }
+.data-table td { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.data-table i { font-family: var(--serif); font-size: 14px; }
+
+/* Dark optics viewport */
+.vp { position: relative; overflow: hidden; background: var(--vp-bg); border: 1px solid var(--vp-line); border-radius: var(--radius); cursor: grab; touch-action: none; }
+.vp.dragging { cursor: grabbing; }
+.vp canvas { display: block; width: 100% !important; height: 100% !important; }
+.vp-tag { position: absolute; top: 12px; left: 14px; z-index: 2; pointer-events: none; font: italic 400 14px/1 var(--serif); letter-spacing: .01em; color: rgba(235, 232, 224, .72); }
+.vp-hint { position: absolute; right: 14px; bottom: 12px; z-index: 2; pointer-events: none; font: 400 11px/1 var(--sans); letter-spacing: .02em; color: rgba(235, 232, 224, .38); transition: opacity .4s ease; }
+.vp-hint.gone { opacity: 0; }
+
+/* Panel shell shared by the two simulators */
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.panel-head .back { color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.panel-head .back:hover { color: var(--ink); }
+.panel-head .here { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel-head .sep { width: 1px; height: 12px; background: var(--line-strong); }
+.panel-head .gh-pill { margin-left: auto; }
+.panel-title { margin: 18px 0 4px; font: 400 27px/1.1 var(--serif); letter-spacing: -.02em; color: var(--ink); }
+.panel-sub { margin: 0 0 18px; font-size: 12.5px; color: var(--muted); }
+.field { margin-bottom: 16px; }
+.field-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: 12.5px; color: var(--ink-2); }
+.field-label .num { font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+.field-ends { display: flex; justify-content: space-between; margin-top: 1px; font: 400 10.5px/1.2 var(--mono); color: var(--faint); }
+.section-label { margin: 20px 0 8px; font: italic 400 15px/1.2 var(--serif); color: var(--ink); }
+.note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

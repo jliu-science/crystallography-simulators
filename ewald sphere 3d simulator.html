@@ -4,251 +4,178 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ewald Sphere 3D | Crystallography Simulators</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/theme.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="assets/ui.js"></script>
     <style>
-        :root {
-            --text: #e6eef8; --muted: #a9b8cc;
-            --panel: rgba(6,18,25,.92); --border: rgba(143,211,219,.22);
-            --cyan: #38e1ff; --gold: #ffd34d; --red: #ff4d5e; --white: #f4f7ff; --slate: #3a4a66;
-        }
-        html, body { margin: 0; height: 100%; }
-        html { background: #040b10 radial-gradient(1100px 760px at 32% 22%, #0f2f3d 0%, #091b25 48%, #040b10 100%) no-repeat fixed; }
-        body {
-            overflow: hidden; color: var(--text);
-            background: transparent;
-            font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            font-variant-numeric: tabular-nums;
-        }
-        :root { --sidebar: 380px; }
-        /* Desktop: the canvas fills only the area left of the sidebar, so the scene is centred in the visible space */
-        #canvas-container { position: absolute; top: 0; left: 0; bottom: 0; right: var(--sidebar); z-index: 1; }
-
-        #ui-panel {
-            position: absolute; top: 0; right: 0; bottom: 0; width: var(--sidebar); box-sizing: border-box;
-            background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-            border: 0; border-left: 1px solid var(--border); border-radius: 0;
-            padding: 26px 24px; z-index: 10; box-shadow: -12px 0 40px rgba(0,0,0,.45);
-            overflow-y: auto;
-        }
-        #ui-panel h1 { font-family: DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 1.4rem; font-weight: 600; color: var(--text); margin: 0 0 6px; line-height: 1.3; }
-        #ui-panel .subtitle { font-size: .8rem; color: var(--muted); margin: 0 0 18px; }
-
-        .control-group { margin-bottom: 18px; }
-        .control-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
-        .val-display { color: var(--cyan); font-weight: 600; font-variant-numeric: tabular-nums; font-size: .95rem; white-space: nowrap; }
-        .note { font-size: .8rem; color: var(--muted); line-height: 1.5; }
-        .anode-chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-        .anode-chips button {
-            flex: 1; min-width: 64px; padding: 5px 0; font: inherit; font-size: .78rem; color: var(--muted); cursor: pointer;
-            background: rgba(0,0,0,.35); border: 1px solid rgba(140,190,255,.22); border-radius: 7px; transition: background .2s, color .2s, border-color .2s;
-        }
-        .anode-chips button:hover { color: #fff; border-color: rgba(56,225,255,.5); }
-        .anode-chips button.active { color: #fff; font-weight: 700; background: rgba(56,225,255,.18); border-color: rgba(56,225,255,.5); }
-        .anode-chips button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+        html, body { height: 100%; }
+        body { display: grid; grid-template-columns: minmax(0, 1fr) 356px; overflow: hidden; }
+        .stage { padding: 12px; min-height: 0; display: grid; }
+        .panel { position: relative; min-height: 0; overflow-y: auto; background: var(--sheet); border-left: 1px solid var(--line); padding: 16px 22px 18px; }
+        .guide-btn { height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink-2); font: 500 11.5px/1 var(--sans); cursor: pointer; }
+        .guide-btn:hover, .guide-btn[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); }
+        .guide { position: absolute; z-index: 5; left: 14px; right: 14px; top: 50px; padding: 16px 18px 14px; background: var(--sheet); border: 1px solid var(--line-strong); border-radius: var(--radius);
+            box-shadow: 0 10px 30px rgba(20, 21, 24, .10); font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+        .guide[hidden] { display: none; }
+        .guide h2 { margin: 0 0 8px; font: italic 500 16px/1.2 var(--serif); color: var(--ink); }
+        .guide p { margin: 0 0 8px; }
+        .guide .close { position: absolute; top: 8px; right: 10px; border: 0; background: none; font: 400 18px/1 var(--sans); color: var(--muted); cursor: pointer; }
+        .guide .close:hover { color: var(--ink); }
+        .seg.anode button { padding: 5px 0 6px; }
+        .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; }
+        .check input { width: 13px; height: 13px; margin: 0; accent-color: var(--ink); }
+        .soller-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
         .soller-row[hidden] { display: none; }
-        .soller-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
-        .soller-row .check { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text); cursor: pointer; }
-        .soller-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--cyan); }
-        .soller-row select { font: inherit; font-size: .8rem; color: var(--text); background: rgba(0,0,0,.35); border: 1px solid var(--border); border-radius: 7px; padding: 4px 6px; }
+        .soller-row select { font: 400 11.5px var(--mono); color: var(--ink); background: var(--sheet); border: 1px solid var(--line-strong); border-radius: 4px; padding: 3px 4px; }
         .soller-row select:disabled { opacity: .45; }
-        .zoom-hint { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--cyan); border-radius: 6px; background: rgba(56,225,255,.07); color: var(--text); }
-        .range-ends { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); margin-top: 2px; opacity: .8; }
-
-        input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,.18); border-radius: 2px; }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; margin-top: -8px;
-            background: var(--cyan); cursor: pointer; border: 2px solid #091b25; box-sizing: content-box;
-        }
-        input[type=range]::-moz-range-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,.18); border-radius: 2px; }
-        input[type=range]::-moz-range-thumb { height: 16px; width: 16px; border-radius: 50%; background: var(--cyan); cursor: pointer; border: 2px solid #091b25; box-sizing: content-box; }
-        input[type=range]:focus { outline: none; }
-        input[type=range]:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
-
-        .radio-btn-group { display: flex; gap: 6px; background: rgba(0,0,0,.35); padding: 4px; border-radius: 10px; }
-        .radio-btn-group label {
-            flex: 1; text-align: center; padding: 7px 0; font-size: .85rem; cursor: pointer;
-            border-radius: 7px; transition: background .2s, color .2s; color: var(--muted); border: 1px solid transparent;
-        }
-        .radio-btn-group input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
-        .radio-btn-group input[type="radio"]:checked + span { color: #fff; font-weight: 700; }
-        .radio-btn-group label:has(input:checked) { background: rgba(56,225,255,.18); border-color: rgba(56,225,255,.5); color: #fff; }
-        .radio-btn-group label:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 2px; }
-
-        .legend { margin-top: 16px; font-size: .8rem; color: var(--text); border-top: 1px solid rgba(255,255,255,.12); padding-top: 12px; }
-        .legend-item { display: flex; align-items: center; margin-bottom: 8px; }
-        .legend-item:last-child { margin-bottom: 0; }
-        .color-dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; flex: none; }
-
-        /* Guide: a collapsible card inside the sidebar, so it never covers the 3D view */
-        #instruction {
-            margin: 0 0 18px; border: 1px solid var(--border); border-left: 3px solid var(--cyan);
-            border-radius: 10px; background: rgba(56,225,255,.06);
-        }
-        #instruction summary {
-            cursor: pointer; list-style: none; padding: 10px 14px; font-size: .9rem; font-weight: 700; color: var(--cyan);
-            display: flex; justify-content: space-between; align-items: center; gap: 10px;
-        }
-        #instruction summary::-webkit-details-marker { display: none; }
-        #instruction summary::after { content: "▾"; color: var(--muted); transition: transform .2s; }
-        #instruction:not([open]) summary::after { transform: rotate(-90deg); }
-        #instruction summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 8px; }
-        #instruction p { margin: 0; padding: 0 14px 12px; font-size: .84rem; line-height: 1.5; color: var(--muted); }
-
-        @media (max-width: 700px) {
-            #canvas-container { right: 0; }
-            #ui-panel {
-                top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 45vh; overflow-y: auto;
-                border-radius: 14px 14px 0 0; padding: 14px 16px; border: 1px solid var(--border); box-shadow: 0 -12px 40px rgba(0,0,0,.45);
-            }
-            #ui-panel .subtitle { margin-bottom: 10px; }
-            .control-group { margin-bottom: 12px; }
-            #instruction { margin-bottom: 12px; }
+        .signal { margin: 8px 0 0; padding: 7px 0 0; border-top: 1px solid var(--line); font: 400 11.5px/1.5 var(--mono); color: var(--ink-2); }
+        .signal.on { color: var(--accent); }
+        .key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 11.5px; color: var(--muted); }
+        .key li { display: flex; align-items: center; gap: 7px; }
+        .key i { flex: none; width: 14px; height: 2px; border-radius: 1px; }
+        .key i.dot { width: 7px; height: 7px; border-radius: 50%; margin: 0 3.5px; }
+        .key i.ring { width: 9px; height: 9px; border-radius: 50%; margin: 0 2.5px; background: none !important; border: 1px solid #c9a06a; }
+        [hidden] { display: none !important; }
+        @media (max-width: 860px) {
+            html, body { height: auto; }
+            body { display: block; overflow: auto; }
+            .stage .vp { height: 56vh; min-height: 300px; }
+            .panel { border-left: 0; border-top: 1px solid var(--line); }
         }
     </style>
-<style>.github-star{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;margin-bottom:14px;border:1px solid #4f7f88;border-radius:8px;color:#e6eef8;background:#123a43;text-decoration:none;font:600 13px/1.3 DengXian,"等线",system-ui,sans-serif;white-space:nowrap}.github-star:hover{background:#1b4d58}.github-star:focus-visible{outline:2px solid #38e1ff;outline-offset:3px}</style>
-<style>.home-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;color:#8fd3db;text-decoration:none;font:600 13px/1.3 DengXian,"等线",system-ui,sans-serif}.home-link:hover{color:#fff}.home-link:focus-visible{outline:2px solid #8fd3db;outline-offset:3px;border-radius:4px}.top-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}</style>
 </head>
 <body>
+    <main class="stage">
+        <div class="vp" id="vp">
+            <span class="vp-tag">Reciprocal space · Ewald construction <span style="font:400 11.5px var(--sans);color:rgba(235,232,224,.5)">· simple cubic lattice, spacing 1/d</span></span>
+            <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
+        </div>
+    </main>
 
-    <div id="ui-panel">
-        <div class="top-links"><a class="home-link" href="index.html">← All simulators</a><a class="github-star" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Leave your star if you found it helpful" aria-label="Star this project on GitHub - leave your star if you found it helpful">&#9734; Found this useful? Star it on GitHub</a></div>
-        <h1>Ewald Sphere 3D</h1>
-        <p class="subtitle">3D Reciprocal Space &amp; Diffraction Collision</p>
+    <aside class="panel" aria-label="Controls">
+        <div class="panel-head">
+            <a class="back" href="index.html">← All simulators</a>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" class="guide-btn" id="guide-btn" aria-expanded="false" aria-controls="guide">Guide</button>
+            <a class="gh-pill" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Source on GitHub — leave a star if you found it helpful">GitHub ↗</a>
+        </div>
 
-        <details id="instruction" open>
-            <summary id="inst-title">Guide: Single Crystal Mode</summary>
-            <p id="inst-desc">Left-drag to rotate the 3D view; hold the right mouse button and drag to pan. Adjust the 'Rotate Crystal' slider, or tweak λ and d, to observe reciprocal points hitting the Ewald sphere and triggering diffraction beams!</p>
-        </details>
-
-        <div class="control-group">
-            <div class="control-label">
-                <span>X-ray wavelength λ (Å) · sphere radius ∝ 1/λ</span>
-                <span id="val-lambda" class="val-display">0.7107 Å · Mo Kα</span>
+        <div class="guide" id="guide" role="dialog" aria-label="Guide" hidden>
+            <button type="button" class="close" id="guide-close" aria-label="Close guide">×</button>
+            <div id="guide-single">
+                <h2>Single crystal</h2>
+                <p>Left-drag to orbit the view, right-drag to pan, scroll to zoom.</p>
+                <p>Turn <em>Rotate crystal</em>, or change λ and d. When a reciprocal point touches the Ewald sphere, Bragg's law holds: the point lights up and a diffracted beam leaves the sample for the detector.</p>
             </div>
-            <input type="range" id="slider-lambda" min="0.5" max="2.0" step="0.01" value="0.71">
-            <div class="anode-chips" aria-label="Common anode Kα wavelengths">
-                <button type="button" data-lambda="0.5609">Ag 0.56</button>
-                <button type="button" class="active" data-lambda="0.7107">Mo 0.71</button>
-                <button type="button" data-lambda="1.5418">Cu 1.54</button>
-                <button type="button" data-lambda="1.7903">Co 1.79</button>
+            <div id="guide-powder" hidden>
+                <h2>Powder</h2>
+                <p>Crystal orientations are random, so each reciprocal point smears into a shell. Every shell meets the Ewald sphere in a ring, and the beams form a hollow Debye–Scherrer cone.</p>
+                <p>Rotating a powder changes nothing; swing the detector arm 2θ instead. 1D and 0D detectors see only part of each ring, so they are scanned in 2θ. The 1D strip is enlarged for visibility; the 0D window is about 0.5° wide (real receiving slits are a few hundredths of a degree).</p>
+                <p>A diffracted-side Soller slit passes only rays tilted less than α/2 out of the equatorial plane, so the curved ends of low-angle rings are blocked.</p>
             </div>
         </div>
 
-        <div class="control-group">
-            <div class="control-label">
-                <span>Lattice spacing d (Å) · reciprocal spacing ∝ 1/d</span>
-                <span id="val-d" class="val-display">1.90 Å</span>
+        <h1 class="panel-title">Ewald Sphere 3D</h1>
+        <p class="panel-sub">Which reciprocal points diffract: those that touch a sphere of radius 1/λ.</p>
+
+        <div class="field">
+            <div class="field-label"><span>Wavelength λ <span class="serif" style="color:var(--faint)">· r = 1/λ</span></span><span id="val-lambda" class="num">0.7107 Å</span></div>
+            <div class="seg anode" role="group" aria-label="Anode Kα lines">
+                <button type="button" data-lambda="0.5609">Ag<small>0.56</small></button>
+                <button type="button" class="active" data-lambda="0.7107">Mo<small>0.71</small></button>
+                <button type="button" data-lambda="1.5418">Cu<small>1.54</small></button>
+                <button type="button" data-lambda="1.7903">Co<small>1.79</small></button>
             </div>
-            <input type="range" id="slider-d" min="0" max="1000" step="1" value="269" aria-valuetext="1.90 Å">
-            <div class="range-ends"><span>0.8 Å</span><span>logarithmic scale</span><span>20 Å</span></div>
+            <input type="range" class="range amber" id="slider-lambda" min="0.5" max="2.0" step="0.01" value="0.71" aria-label="Wavelength" style="margin-top:8px">
+            <div class="field-ends"><span>0.50 Å</span><span>2.00 Å</span></div>
         </div>
 
-        <div class="control-group">
-            <div class="control-label"><span>Sample Mode (Microstructure)</span></div>
-            <div class="radio-btn-group">
-                <label>
-                    <input type="radio" name="mode" value="single" checked>
-                    <span>Single Crystal</span>
-                </label>
-                <label>
-                    <input type="radio" name="mode" value="powder">
-                    <span>Powder (Shells)</span>
-                </label>
+        <div class="field">
+            <div class="field-label"><span>Lattice spacing d <span class="serif" style="color:var(--faint)">· log scale</span></span><span id="val-d" class="num">1.90 Å</span></div>
+            <input type="range" class="range" id="slider-d" min="0" max="1000" step="1" value="269" aria-label="Lattice spacing d" aria-valuetext="1.90 Å">
+            <div class="field-ends"><span>0.8 Å</span><span>20 Å</span></div>
+        </div>
+
+        <div class="field">
+            <div class="field-label"><span>Sample</span></div>
+            <div class="seg" role="radiogroup" aria-label="Sample mode">
+                <label><input type="radio" name="mode" value="single" checked>Single crystal</label>
+                <label><input type="radio" name="mode" value="powder">Powder</label>
             </div>
         </div>
 
-        <div class="control-group" id="rotation-wrap">
-            <div class="control-label">
-                <span>Rotate Crystal (Trigger)</span>
-                <span id="val-rot" class="val-display">0°</span>
-            </div>
-            <input type="range" id="slider-rot" min="0" max="360" step="1" value="0">
+        <div class="field" id="rotation-wrap">
+            <div class="field-label"><span>Rotate crystal</span><span id="val-rot" class="num">0°</span></div>
+            <input type="range" class="range" id="slider-rot" min="0" max="360" step="1" value="0" aria-label="Crystal rotation">
+            <div class="field-ends"><span>0°</span><span>360°</span></div>
         </div>
 
-        <div class="control-group" id="powder-wrap" style="display: none;">
-            <div class="control-label"><span>Detector type</span></div>
-            <div class="radio-btn-group">
-                <label><input type="radio" name="dettype" value="2d" checked><span>2D area</span></label>
-                <label><input type="radio" name="dettype" value="1d"><span>1D strip</span></label>
-                <label><input type="radio" name="dettype" value="0d"><span>0D point</span></label>
+        <div id="powder-wrap" hidden>
+            <div class="field">
+                <div class="field-label"><span>Detector</span></div>
+                <div class="seg" role="radiogroup" aria-label="Detector type">
+                    <label><input type="radio" name="dettype" value="2d" checked>2D area</label>
+                    <label><input type="radio" name="dettype" value="1d">1D strip</label>
+                    <label><input type="radio" name="dettype" value="0d">0D point</label>
+                </div>
             </div>
-            <div class="control-label">
-                <span>Detector arm 2θ (rotates about the sample)</span>
-                <span id="val-det" class="val-display">0°</span>
+            <div class="field">
+                <div class="field-label"><span>Detector arm 2θ</span><span id="val-det" class="num">0.0°</span></div>
+                <input type="range" class="range" id="slider-det" min="0" max="150" step="0.1" value="0" aria-label="Detector arm angle">
+                <div class="soller-row" id="soller-row" hidden>
+                    <label class="check"><input type="checkbox" id="soller-on">Diffracted-side Soller slit</label>
+                    <select id="soller-alpha" aria-label="Soller acceptance angle">
+                        <option value="0.02">0.02 rad</option>
+                        <option value="0.04" selected>0.04 rad</option>
+                    </select>
+                </div>
+                <p id="det-0d-note" class="note" hidden>The 0D window is only 0.5° wide: zoom in on the detector and step the arm with the arrow keys (0.1°).</p>
+                <p id="det-signal" class="signal" aria-live="polite"></p>
             </div>
-            <input type="range" id="slider-det" min="0" max="150" step="0.1" value="0">
-            <p id="det-signal" class="note" style="margin:8px 0 0"></p>
-            <p id="det-0d-note" class="note zoom-hint" hidden>The 0D window is only about 0.5° wide in 2θ, so it looks like a thin line. Zoom in on the detector (mouse wheel or pinch) to see it clearly, and move the arm slowly: use the arrow keys on the slider for 0.1° steps.</p>
-            <div class="soller-row" id="soller-row" hidden>
-                <label class="check"><input type="checkbox" id="soller-on"><span>Diffracted-side Soller slit</span></label>
-                <select id="soller-alpha" aria-label="Soller acceptance angle">
-                    <option value="0.02">0.02 rad</option>
-                    <option value="0.04" selected>0.04 rad</option>
-                </select>
-            </div>
-            <p id="soller-note" class="note" hidden style="margin:6px 0 0">The Soller plates pass only diffracted rays tilted less than α/2 out of the horizontal (equatorial) plane, so the steeply curved ends of a low-angle ring are blocked. Compare the 0D signal range near 39° with and without it. Here the sample is a point, so only the diffracted side can be shown; a real instrument can also use an incident-side Soller.</p>
-            <p class="note" style="margin:10px 0 0">Crystal orientations are already random, so rotating a powder sample does not change the pattern. Swing the detector instead to catch higher-angle cones, as a diffractometer's 2θ arm does. 1D and 0D detectors only see part of each ring, so they are scanned in 2θ. The 1D strip is enlarged for visibility; the 0D window is about 0.5° wide in 2θ (real receiving slits are narrower, typically a few hundredths of a degree).</p>
         </div>
 
-        <div class="legend">
-            <div class="legend-item"><div class="color-dot" style="background:#38e1ff"></div> <span>Ewald Sphere (radius 1/λ)</span></div>
-            <div class="legend-item"><div class="color-dot" style="background:#ffd34d"></div> <span>Reciprocal Lattice (1/d)</span></div>
-            <div class="legend-item"><div class="color-dot" style="background:#ff4d5e"></div> <span>Diffraction Beam &amp; Collision Ring</span></div>
-            <div class="legend-item"><div class="color-dot" style="background:#f4f7ff"></div> <span>Incident beam k₀ &amp; origin O</span></div>
-        </div>
-    </div>
-
-
-    <div id="canvas-container"></div>
+        <ul class="key" aria-label="Key">
+            <li><i class="ring"></i>Ewald sphere, r = 1/λ</li>
+            <li><i class="dot" style="background:#767c8a"></i>Cubic reciprocal lattice, 1/d</li>
+            <li><i style="background:#e06a4f"></i>Diffracted beam</li>
+            <li><i style="background:#ebe8e0"></i>Incident beam k₀</li>
+        </ul>
+    </aside>
 
     <script>
-        // Core parameters & state
-        let params = { lambda: 0.7107, d: 1.9, mode: 'single', rotation: 0, det2theta: 0, detType: '2d', soller: false, sollerAlpha: 0.04 };
-        const SCALE = 8.0;               // Visual scale factor
-        const DETECTOR_X = 24.0;         // Detector plane position
-        const DET_SIZE = 90;             // 2D detector screen edge length
-        // Kα (weighted mean) wavelengths in Å; λ snaps to a line within ±0.015 Å
+    (function () {
+        'use strict';
+        const params = { lambda: 0.7107, d: 1.9, mode: 'single', rotation: 0, det2theta: 0, detType: '2d', soller: false, sollerAlpha: 0.04 };
+        const SCALE = 8.0;
+        const DETECTOR_X = 24.0;
+        const DET_SIZE = 90;
         const ANODES = [['Ag', 0.5609], ['Mo', 0.7107], ['Cu', 1.5418], ['Co', 1.7903]];
-        // d slider: position 0–1000 maps logarithmically onto 0.8–20 Å
         const D_MIN = 0.8, D_MAX = 20;
         const dFromSlider = (t) => D_MIN * Math.pow(D_MAX / D_MIN, t / 1000);
-        // With large d there are many orders inside the Ewald sphere; draw at most this many
         const MAX_ORDERS = 12;
-        // Detector footprints [width along 2θ (horizontal), height axial (vertical)] in scene units
         const DET_DIMS = { '2d': [DET_SIZE, DET_SIZE], '1d': [24, 8], '0d': [null, 8] };
-        // The 0D window subtends a fixed 0.5° in 2θ, so its width follows the sample–detector distance D = DETECTOR_X + R
         const OD_WIDTH_DEG = 0.5;
+        const detType = () => params.mode === 'powder' ? params.detType : '2d';
         const detDims = () => {
-            const type = params.mode === 'powder' ? params.detType : '2d';
-            if (type !== '0d') return DET_DIMS[type];
+            if (detType() !== '0d') return DET_DIMS[detType()];
             const D = DETECTOR_X + SCALE / params.lambda;
             return [2 * D * Math.tan((OD_WIDTH_DEG / 2) * Math.PI / 180), DET_DIMS['0d'][1]];
         };
-        const THICKNESS = 0.04;          // Uniform line thickness (fine cylinder radius)
+        const T = 0.04;
+        const SERIF = { family: '"Newsreader", Georgia, serif', italic: true, weight: 500 };
 
-        let scene, camera, renderer, controls;
-        const LABEL_BOOST = 1.6;                   // overall label size factor
-        let labelRefDistance = null;               // camera distance used as the reference for constant-size labels
-        const _labelPos = new THREE.Vector3();
+        const COL = { gold: 0xd4a56a, silver: 0x767c8a, hit: 0xf0c27a, beam: 0xe06a4f, ivory: 0xebe8e0, smoke: 0x1d2129 };
 
-        // Scene groups for easy management
-        const groups = {
-            ewald: new THREE.Group(),
-            lattice: new THREE.Group(),
-            diffraction: new THREE.Group(),
-            detector: new THREE.Group(),
-            static: new THREE.Group()
-        };
-
-        // Glass-like shading for the Ewald sphere. Lighting is in view space, so the highlight stays put while the view rotates.
-        function makeGlassMaterial(side, strength) {
+        // Champagne-bronze glass: almost clear in the middle, a fine warm rim, a soft highlight. View-space light.
+        function glass(side, strength) {
             return new THREE.ShaderMaterial({
                 uniforms: {
-                    baseColor: { value: new THREE.Color(0x1c6f9c) },
-                    rimColor: { value: new THREE.Color(0x8beeff) },
+                    baseColor: { value: new THREE.Color(COL.gold) },
+                    rimColor: { value: new THREE.Color(0xf2d3a2) },
                     lightDir: { value: new THREE.Vector3(-0.55, 0.65, 0.55).normalize() },
                     strength: { value: strength }
                 },
@@ -256,199 +183,136 @@
                     varying vec3 vN; varying vec3 vV;
                     void main() {
                         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-                        vN = normalize(normalMatrix * normal);
-                        vV = normalize(-mv.xyz);
+                        vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
                         gl_Position = projectionMatrix * mv;
                     }`,
                 fragmentShader: `
                     uniform vec3 baseColor; uniform vec3 rimColor; uniform vec3 lightDir; uniform float strength;
                     varying vec3 vN; varying vec3 vV;
                     void main() {
-                        vec3 n = normalize(vN);
-                        if (!gl_FrontFacing) n = -n;
+                        vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
                         vec3 v = normalize(vV);
                         float ndv = clamp(abs(dot(n, v)), 0.0, 1.0);
-                        float rim = pow(1.0 - ndv, 2.4);
+                        float rim = pow(1.0 - ndv, 3.0);
                         float lam = max(dot(n, lightDir), 0.0);
-                        float spec = pow(max(dot(reflect(-lightDir, n), v), 0.0), 36.0);
-                        vec3 col = baseColor * (0.45 + 0.75 * lam) + rimColor * rim * 0.9 + vec3(spec) * 0.6;
-                        float a = (0.07 + 0.16 * lam + 0.55 * rim + 0.35 * spec) * strength;
-                        gl_FragColor = vec4(col, clamp(a, 0.0, 0.85));
+                        float spec = pow(max(dot(reflect(-lightDir, n), v), 0.0), 60.0);
+                        vec3 col = baseColor * (0.55 + 0.5 * lam) + rimColor * rim * 0.6 + vec3(1.0, 0.95, 0.86) * spec * 0.5;
+                        float a = (0.10 + 0.04 * lam + 0.34 * rim + 0.22 * spec) * strength;
+                        gl_FragColor = vec4(col, clamp(a, 0.0, 0.6));
                     }`,
                 transparent: true, depthWrite: false, side: side
             });
         }
 
-        // Core materials
-        const materials = {
-            // Ewald sphere as shaded glass: clear in the middle, bright at the rim (Fresnel), lit from the upper left,
-            // with a soft highlight. No depth write, so reciprocal points inside stay visible.
-            ewaldGlassBack: makeGlassMaterial(THREE.BackSide, 0.45),
-            ewaldGlassFront: makeGlassMaterial(THREE.FrontSide, 1.0),
-            ewaldWire: new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.75 }),
-            ewaldWireFaint: new THREE.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: 0.32, depthWrite: false }),
-            ewaldCenter: new THREE.MeshBasicMaterial({ color: 0x38e1ff }),
+        const M = {
+            glassBack: glass(THREE.BackSide, 0.5),
+            glassFront: glass(THREE.FrontSide, 1.0),
+            outline: new THREE.LineBasicMaterial({ color: COL.gold, transparent: true, opacity: 0.42, depthWrite: false }),
+            outlineFaint: new THREE.LineBasicMaterial({ color: COL.gold, transparent: true, opacity: 0.18, depthWrite: false }),
+            sample: new THREE.MeshBasicMaterial({ color: COL.gold }),
 
-            latticePoint: new THREE.MeshBasicMaterial({ color: 0xffd34d }),     // active / diffracting
-            latticePointDim: new THREE.MeshBasicMaterial({ color: 0x8c7a3c }),  // inactive
-            origin: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-            halo: new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.35, depthWrite: false }),
+            point: new THREE.MeshPhongMaterial({ color: COL.silver, shininess: 20, specular: 0x22252b }),
+            pointHit: new THREE.MeshBasicMaterial({ color: COL.hit }),
+            origin: new THREE.MeshBasicMaterial({ color: COL.ivory }),
+            halo: new THREE.MeshBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
 
-            beamIn: new THREE.MeshBasicMaterial({ color: 0xf4f7ff, transparent: true, opacity: 0.9 }),
-            beamDiff: new THREE.MeshBasicMaterial({ color: 0xff4d5e }),
-            spot: new THREE.MeshBasicMaterial({ color: 0xff4d5e, side: THREE.DoubleSide }),
-            spotGlow: new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }),
-            detector: new THREE.MeshBasicMaterial({ color: 0x15304d, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }),
-            detectorFrame: new THREE.LineBasicMaterial({ color: 0x38e1ff }),
-            detectorGrid: new THREE.LineBasicMaterial({ color: 0x5b7fa8, transparent: true, opacity: 0.8 }),
-            // Powder mode: faint surfaces plus crisp lines, so overlapping layers do not wash out to a brown haze
-            powderShell: new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.018, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
-            shellLine: new THREE.LineBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.4, depthWrite: false }),
-            ringRed: new THREE.MeshBasicMaterial({ color: 0xff4d5e }),
-            cone: new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.035, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
-            coneLine: new THREE.LineBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.55, depthWrite: false })
+            beamIn: new THREE.MeshBasicMaterial({ color: COL.ivory, transparent: true, opacity: 0.85 }),
+            beamDiff: new THREE.MeshBasicMaterial({ color: COL.beam }),
+            spot: new THREE.MeshBasicMaterial({ color: COL.beam, side: THREE.DoubleSide }),
+            spotGlow: new THREE.MeshBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }),
+            detector: new THREE.MeshBasicMaterial({ color: COL.smoke, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false }),
+            detectorFrame: new THREE.LineBasicMaterial({ color: 0x4a505c }),
+            detectorGrid: new THREE.LineBasicMaterial({ color: 0xc9cdd6, transparent: true, opacity: 0.14 }),
+            powderShell: new THREE.MeshBasicMaterial({ color: COL.silver, transparent: true, opacity: 0.03, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+            shellLine: new THREE.LineBasicMaterial({ color: 0x9aa0ad, transparent: true, opacity: 0.4, depthWrite: false }),
+            ring: new THREE.MeshBasicMaterial({ color: COL.beam }),
+            cone: new THREE.MeshBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.035, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+            coneLine: new THREE.LineBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.5, depthWrite: false })
         };
+        const GEO = { point: new THREE.SphereGeometry(0.16, 16, 16), halo: new THREE.SphereGeometry(0.42, 16, 16) };
 
-        // Shared geometries
-        const geoms = {
-            latticePoint: new THREE.SphereGeometry(0.16, 16, 16),
-            halo: new THREE.SphereGeometry(0.38, 16, 16)
+        // --- Scene ---
+        const el = document.getElementById('vp');
+        const scene = new THREE.Scene();
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const key = new THREE.DirectionalLight(0xfff3e4, 0.8); key.position.set(10, 20, 16); scene.add(key);
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+        // Opening view (same for single crystal and powder): slightly from the left and above,
+        // sphere left of centre, detector face in perspective on the right
+        const VIEW = { target: new THREE.Vector3(7, 0.9, 0), az: -8, el: 4, dist: 112 };
+        {
+            const a = VIEW.az * Math.PI / 180, e = VIEW.el * Math.PI / 180;
+            camera.position.set(VIEW.target.x + VIEW.dist * Math.cos(e) * Math.sin(a), VIEW.target.y + VIEW.dist * Math.sin(e), VIEW.dist * Math.cos(e) * Math.cos(a));
+        }
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 0);
+        renderer.sortObjects = true;
+        el.appendChild(renderer.domElement);
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = false;
+        controls.target.copy(VIEW.target);
+        UI.viewport(el, [controls]);
+        const resize = () => {
+            const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
+            camera.aspect = w / h; camera.updateProjectionMatrix();
+            renderer.setSize(w, h, false);
         };
+        new ResizeObserver(resize).observe(el);
+        resize();
 
-        let originalLatticePoints = [];
-        let pointScale = 1;   // reciprocal-point size factor for the current spacing
+        const groups = { ewald: new THREE.Group(), lattice: new THREE.Group(), diffraction: new THREE.Group(), detector: new THREE.Group(), static: new THREE.Group() };
+        // All content sits in one 'world' group. For a scanning (1D/0D) powder detector the world turns +90° about the beam axis (x),
+        // so the 2θ arm swings in the screen plane: from the right, over the top of the Ewald sphere, to the left.
+        const world = new THREE.Group();
+        scene.add(world);
+        Object.values(groups).forEach(g => world.add(g));
+        let tiltTarget = 0;
+        const updateTilt = () => { tiltTarget = (params.mode === 'powder' && params.detType !== '2d') ? Math.PI / 2 : 0; };
 
-        init();
-        animate();
-
-        function init() {
-            const container = document.getElementById('canvas-container');
-
-            scene = new THREE.Scene();
-            const view = () => [container.clientWidth, container.clientHeight];
-            camera = new THREE.PerspectiveCamera(45, view()[0] / view()[1], 0.1, 1000);
-            camera.position.set(0, 6.4, 88); // opening view: looking straight along the detector's depth, slightly from above
-
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-            renderer.setSize(...view());
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.sortObjects = true;
-            container.appendChild(renderer.domElement);
-
-            controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.enableDamping = false; // no inertia: the view stops as soon as the pointer stops
-            controls.target.set(0, 0, 0);
-
-            // Add groups to scene
-            Object.values(groups).forEach(g => scene.add(g));
-
-            buildStaticEnvironment();
-            rebuildAll();
-            setupEvents();
-
-            // On phones the guide starts collapsed so the bottom sheet stays short
-            if (window.innerWidth < 700) document.getElementById('instruction').open = false;
+        // --- Helpers ---
+        function rod(p1, p2, mat, r = T) {
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, p1.distanceTo(p2), 12, 1), mat);
+            m.position.copy(p1).lerp(p2, 0.5);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3().subVectors(p2, p1).normalize());
+            return m;
         }
-
-        /**
-         * Helper function to create 3D thick lines (cylinders) using Quaternions
-         */
-        function createThickLine(p1, p2, material, radius = THICKNESS) {
-            const distance = p1.distanceTo(p2);
-            const geometry = new THREE.CylinderGeometry(radius, radius, distance, 12, 1, false);
-            const cylinder = new THREE.Mesh(geometry, material);
-
-            // Position at the midpoint
-            cylinder.position.copy(p1).lerp(p2, 0.5);
-
-            // Orient along the vector between p1 and p2
-            const direction = new THREE.Vector3().subVectors(p2, p1).normalize();
-            const quaternion = new THREE.Quaternion();
-            quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-            cylinder.applyQuaternion(quaternion);
-
-            return cylinder;
+        function arrowhead(tip, dir, mat, r, h) {
+            const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 16), mat);
+            c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+            c.position.copy(tip).addScaledVector(dir, -h / 2);
+            return c;
         }
-
-        /**
-         * Text label as a sprite from a canvas texture (always visible, drawn on top)
-         */
-        function makeLabel(text, color = '#e6eef8', worldWidth = 7) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 256; canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            const family = 'DengXian, "等线", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-            let size = 36;
-            ctx.font = '600 ' + size + 'px ' + family;
-            while (ctx.measureText(text).width > 230 && size > 14) { size -= 2; ctx.font = '600 ' + size + 'px ' + family; }
-            const w = Math.min(252, Math.ceil(ctx.measureText(text).width) + 22);
-            const x0 = (256 - w) / 2;
-            ctx.fillStyle = 'rgba(6,18,25,0.82)';
-            ctx.strokeStyle = 'rgba(140,190,255,0.35)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(x0, 8, w, 48, 14); else ctx.rect(x0, 8, w, 48);
-            ctx.fill(); ctx.stroke();
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(5,7,12,0.9)';
-            ctx.strokeText(text, 128, 33);
-            ctx.fillStyle = color;
-            ctx.fillText(text, 128, 33);
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.anisotropy = 4;
-            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
-            const sprite = new THREE.Sprite(mat);
-            sprite.scale.set(worldWidth, worldWidth / 4, 1);
-            sprite.userData.baseScale = [worldWidth, worldWidth / 4];
-            sprite.renderOrder = 999;
-            return sprite;
-        }
-
-        function addLabel(group, text, color, pos, width) {
-            const l = makeLabel(text, color, width);
-            l.position.copy(pos);
-            group.add(l);
-            return l;
-        }
-
-        /** Thin circle of radius r in the XY plane (rotate it as needed) */
-        function circleLine(r, material, segments = 128) {
+        function circle(r, mat, seg = 160) {
             const pts = [];
-            for (let i = 0; i <= segments; i++) {
-                const t = (i / segments) * Math.PI * 2;
-                pts.push(new THREE.Vector3(r * Math.cos(t), r * Math.sin(t), 0));
-            }
-            return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), material);
+            for (let i = 0; i <= seg; i++) { const t = i / seg * Math.PI * 2; pts.push(new THREE.Vector3(r * Math.cos(t), r * Math.sin(t), 0)); }
+            return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+        }
+        function label(group, text, pos, opts, anchor) {
+            const s = UI.textSprite(text, opts);
+            s.position.copy(pos);
+            if (anchor) s.center.set(anchor[0], anchor[1]);
+            group.add(s);
+            return s;
+        }
+        function clear(g) {
+            g.traverse(o => {
+                if (o === g) return;
+                if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); }
+                else if (o.geometry && !o.userData.shared) o.geometry.dispose();
+            });
+            g.clear();
         }
 
-        /** Small cone arrowhead whose tip sits at 'tip', pointing along unit vector 'dir' */
-        function createArrowhead(tip, dir, material, radius, height) {
-            const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 16), material);
-            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-            cone.position.copy(tip).addScaledVector(dir, -height / 2);
-            return cone;
-        }
+        // Reciprocal origin
+        const originMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), M.origin);
+        groups.static.add(originMesh);
 
-        function buildStaticEnvironment() {
-            groups.static.clear();
-
-            // Reciprocal origin (0,0,0) marker
-            const originGeo = new THREE.SphereGeometry(0.22, 32, 32);
-            const originMesh = new THREE.Mesh(originGeo, materials.origin);
-            groups.static.add(originMesh);
-        }
-
-        /**
-         * Detector frame for the current λ and arm angle. The detector pivots about the sample (Ewald centre C)
-         * at a fixed distance D = DETECTOR_X − C.x, so at 2θ = 0 it sits in the plane x = DETECTOR_X as before.
-         * Returns C, D, the plane normal n, the in-plane axes (e1 vertical, e2 horizontal) and the screen centre P0.
-         */
         function detectorFrame() {
             const R = SCALE / params.lambda;
             const C = new THREE.Vector3(-R, 0, 0);
             const D = DETECTOR_X + R;
             const g = (params.mode === 'powder' ? params.det2theta : 0) * Math.PI / 180;
-            // The arm swings toward −z, away from the default camera, so the screen never blocks the view
             const n = new THREE.Vector3(Math.cos(g), 0, -Math.sin(g));
             const e1 = new THREE.Vector3(0, 1, 0);
             const e2 = new THREE.Vector3(Math.sin(g), 0, Math.cos(g));
@@ -456,417 +320,299 @@
         }
 
         function buildDetector() {
-            groups.detector.clear();
+            clear(groups.detector);
             const fr = detectorFrame();
-            // Local frame: +x is the detector normal; the group pivots about the sample
             groups.detector.position.copy(fr.C);
             groups.detector.rotation.set(0, fr.g, 0);
-
             const [W, H] = detDims();
-            // PlaneGeometry(W, H) turned by −90° about y: its width runs along local z (the 2θ direction), height along y
             const detGeo = new THREE.PlaneGeometry(W, H);
-            const detector = new THREE.Mesh(detGeo, materials.detector);
-            detector.position.x = fr.D;
-            detector.rotation.y = -Math.PI / 2;
-            groups.detector.add(detector);
+            const screen = new THREE.Mesh(detGeo, M.detector);
+            screen.position.x = fr.D; screen.rotation.y = -Math.PI / 2;
+            groups.detector.add(screen);
 
-            // Pixel grid: 5-unit cells on the 2D screen, strips on the 1D detector, none on the 0D window
-            const cell = { '2d': 5, '1d': 1, '0d': 0 }[params.mode === 'powder' ? params.detType : '2d'];
+            const cell = { '2d': 5, '1d': 1, '0d': 0 }[detType()];
             if (cell) {
                 const pts = [];
                 for (let z = -W / 2; z <= W / 2 + 1e-6; z += cell) pts.push(new THREE.Vector3(fr.D + 0.1, -H / 2, z), new THREE.Vector3(fr.D + 0.1, H / 2, z));
                 if (H === W) for (let y = -H / 2; y <= H / 2 + 1e-6; y += cell) pts.push(new THREE.Vector3(fr.D + 0.1, y, -W / 2), new THREE.Vector3(fr.D + 0.1, y, W / 2));
-                groups.detector.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), materials.detectorGrid));
+                groups.detector.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), M.detectorGrid));
             }
-
-            const frame = new THREE.LineSegments(new THREE.EdgesGeometry(detGeo), materials.detectorFrame);
-            frame.position.x = fr.D + 0.05;
-            frame.rotation.y = -Math.PI / 2;
+            const frame = new THREE.LineSegments(new THREE.EdgesGeometry(detGeo), M.detectorFrame);
+            frame.position.x = fr.D + 0.05; frame.rotation.y = -Math.PI / 2;
             groups.detector.add(frame);
 
-            const name = { '2d': 'Detector (2D)', '1d': 'Detector (1D strip)', '0d': 'Detector (0D)' }[params.mode === 'powder' ? params.detType : '2d'];
-            // Label lies flat on the detector face, rotated 90 degrees so it runs up the grid
-            const tag = makeLabel(name, '#e6eef8', 14);
-            const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(14, 14 / 4),
-                new THREE.MeshBasicMaterial({ map: tag.material.map, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-            tagMesh.rotation.order = 'YXZ';
-            tagMesh.rotation.y = -Math.PI / 2;
-            tagMesh.rotation.z = Math.PI / 2;
-            tagMesh.position.set(fr.D - 0.15, Math.min(10, H / 4), 0);
-            tagMesh.renderOrder = 5;
-            groups.detector.add(tagMesh);
+            // Horizontal corner label, set just off the screen's front face so grid lines never cut through it
+            const name = { '2d': 'Detector · 2D', '1d': 'Detector · 1D strip', '0d': 'Detector · 0D' }[detType()];
+            label(groups.detector, name, new THREE.Vector3(fr.D + 1.2, Math.min(H / 2 - 1, 15), 0), { px: 12, color: '#a9adb6', weight: 500 }, [0, 0.5]);
         }
 
+        let latticePts = [], pointScale = 1;
+
         function rebuildAll() {
-            const R_EWALD = SCALE / params.lambda;
-            const centerEwald = new THREE.Vector3(-R_EWALD, 0, 0);
+            const R = SCALE / params.lambda;
+            const C = new THREE.Vector3(-R, 0, 0);
 
-            // 1. Rebuild Ewald Sphere
-            groups.ewald.clear();
+            clear(groups.ewald);
+            const sphereGeo = new THREE.SphereGeometry(R, 96, 64);
+            const back = new THREE.Mesh(sphereGeo, M.glassBack); back.position.copy(C); back.renderOrder = -1;
+            const front = new THREE.Mesh(sphereGeo, M.glassFront); front.position.copy(C); front.renderOrder = 10;
+            front.userData.shared = true;
+            groups.ewald.add(back, front);
+            // Fine outlines: equator (beam plane) and one meridian, so the sphere reads in depth
+            const eq = circle(R, M.outline); eq.position.copy(C); eq.rotation.x = Math.PI / 2; eq.renderOrder = 11;
+            const mer = circle(R, M.outlineFaint); mer.position.copy(C); mer.rotation.y = Math.PI / 2; mer.renderOrder = 11;
+            groups.ewald.add(eq, mer);
 
-            // Shaded glass sphere: inner (back) surface first, then the outer (front) surface on top
-            const sphereGeo = new THREE.SphereGeometry(R_EWALD, 96, 64);
-            const sphereBack = new THREE.Mesh(sphereGeo, materials.ewaldGlassBack);
-            sphereBack.position.copy(centerEwald); sphereBack.renderOrder = -1;
-            groups.ewald.add(sphereBack);
-            const sphereFront = new THREE.Mesh(sphereGeo, materials.ewaldGlassFront);
-            sphereFront.position.copy(centerEwald); sphereFront.renderOrder = 10;
-            groups.ewald.add(sphereFront);
+            const sample = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 24), M.sample);
+            sample.position.copy(C);
+            groups.ewald.add(sample);
 
-            // One faint equator (the horizontal plane of the incident beam) to show the sphere's tilt in perspective
-            const equator = new THREE.Mesh(new THREE.TorusGeometry(R_EWALD, THICKNESS * 0.45, 8, 128), materials.ewaldWireFaint);
-            equator.position.copy(centerEwald); equator.rotation.x = Math.PI / 2; equator.renderOrder = 11;
-            groups.ewald.add(equator);
+            // Incident beam k₀: a fine ivory line through the sample to the detector
+            const p0 = new THREE.Vector3(-R - 15, 0, 0), p1 = new THREE.Vector3(DETECTOR_X + 2, 0, 0);
+            groups.ewald.add(rod(p0, p1, M.beamIn, T * 0.9));
+            groups.ewald.add(arrowhead(new THREE.Vector3(p0.x + 5, 0, 0), new THREE.Vector3(1, 0, 0), M.beamIn, T * 4.5, 0.9));
 
-            // Sample (crystal) position at the Ewald centre
-            const sampleMarker = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 24), materials.ewaldCenter);
-            sampleMarker.position.copy(centerEwald);
-            groups.ewald.add(sampleMarker);
+            label(groups.ewald, 'Ewald sphere  r = 1/λ', new THREE.Vector3(C.x, R, 0), { px: 13, color: '#d9b27c', weight: 500 }, [0.5, -0.4]);
+            label(groups.ewald, 'O (000)', new THREE.Vector3(0, 0, 0), { px: 12.5, color: '#ebe8e0', weight: 500 }, [-0.15, 1.7]);
+            label(groups.ewald, 'k₀', new THREE.Vector3(p0.x + 4, 0, 0), Object.assign({ px: 16, color: '#ebe8e0' }, SERIF), [0.5, -0.35]);
+            label(groups.ewald, 'Sample', C.clone(), { px: 12.5, color: '#d9b27c', weight: 500 }, [1.15, 1.6]);
 
-            // Direct incident beam passing through the center
-            const pStart = new THREE.Vector3(-R_EWALD - 15, 0, 0);
-            const pEnd = new THREE.Vector3(DETECTOR_X + 2, 0, 0);
-            groups.ewald.add(createThickLine(pStart, pEnd, materials.beamIn, THICKNESS * 1.8));
-            // Arrowhead showing k0 direction (+x), near the start of the beam
-            groups.ewald.add(createArrowhead(new THREE.Vector3(pStart.x + 5, 0, 0), new THREE.Vector3(1, 0, 0), materials.beamIn, THICKNESS * 5, 0.9));
-
-            // Labels (rebuilt with the sphere so they track R)
-            addLabel(groups.ewald, 'Ewald sphere (r = 1/λ)', '#38e1ff', new THREE.Vector3(centerEwald.x, R_EWALD + 1.6, 0), 8);
-            addLabel(groups.ewald, 'O (000)', '#f4f7ff', new THREE.Vector3(1.6, -1.3, 0), 4.5);
-            addLabel(groups.ewald, 'k₀ (incident)', '#f4f7ff', new THREE.Vector3(pStart.x + 4, 1.4, 0), 6);
-            addLabel(groups.ewald, 'Sample', '#38e1ff', new THREE.Vector3(centerEwald.x, -1.5, 0), 4.5);
-
-            // 2. Rebuild Reciprocal Lattice
-            groups.lattice.clear();
-            originalLatticePoints = [];
-            const LATTICE_SPACING = SCALE / params.d;
-
+            clear(groups.lattice);
+            latticePts = [];
+            const S = SCALE / params.d;
             if (params.mode === 'single') {
-                // Enough points to span the Ewald sphere (at least ±3, at most ±8 per axis)
-                const N = Math.min(8, Math.max(3, Math.ceil(2 * R_EWALD / LATTICE_SPACING)));
-                // Shrink the points when they are closely spaced (large d) so they do not merge
-                pointScale = Math.min(1, (LATTICE_SPACING * 0.22) / 0.16);
-                const pointGeo = geoms.latticePoint;
-
-                for (let i = -N; i <= N; i++) {
-                    for (let j = -N; j <= N; j++) {
-                        for (let k = -N; k <= N; k++) {
-                            // Skip origin (0,0,0) as it's the direct beam
-                            if (i === 0 && j === 0 && k === 0) continue;
-
-                            const x = i * LATTICE_SPACING;
-                            const y = j * LATTICE_SPACING;
-                            const z = k * LATTICE_SPACING;
-
-                            // Keep points within a spherical volume
-                            if (x*x + y*y + z*z > (N * LATTICE_SPACING)**2 + 0.1) continue;
-
-                            const mesh = new THREE.Mesh(pointGeo, materials.latticePoint);
-                            mesh.position.set(x, y, z);
-                            mesh.scale.setScalar(pointScale);
-                            groups.lattice.add(mesh);
-                            originalLatticePoints.push({ mesh: mesh, localPos: new THREE.Vector3(x, y, z) });
-                        }
-                    }
+                const N = Math.min(8, Math.max(3, Math.ceil(2 * R / S)));
+                pointScale = Math.min(1, (S * 0.22) / 0.16);
+                for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) for (let k = -N; k <= N; k++) {
+                    if (!i && !j && !k) continue;
+                    const x = i * S, y = j * S, z = k * S;
+                    if (x * x + y * y + z * z > (N * S) ** 2 + 0.1) continue;
+                    const m = new THREE.Mesh(GEO.point, M.point);
+                    m.userData.shared = true;
+                    m.position.set(x, y, z); m.scale.setScalar(pointScale);
+                    groups.lattice.add(m);
+                    latticePts.push({ mesh: m, local: new THREE.Vector3(x, y, z) });
                 }
             } else {
-                // Powder mode: Reciprocal space becomes continuous shells (onion layers)
-                const maxN = Math.floor((2 * R_EWALD) / LATTICE_SPACING);
-                for(let n = 1; n <= Math.min(maxN + 1, MAX_ORDERS); n++) {
-                    const r = n * LATTICE_SPACING;
-                    const shellGeo = new THREE.SphereGeometry(r, 64, 64);
-                    const shell = new THREE.Mesh(shellGeo, materials.powderShell);
-                    groups.lattice.add(shell);
-                    // One thin gold great circle (in the xy plane, through the beam axis) marks each shell
-                    groups.lattice.add(circleLine(r, materials.shellLine));
+                const maxN = Math.floor((2 * R) / S);
+                for (let n = 1; n <= Math.min(maxN + 1, MAX_ORDERS); n++) {
+                    const r = n * S;
+                    groups.lattice.add(new THREE.Mesh(new THREE.SphereGeometry(r, 64, 64), M.powderShell));
+                    groups.lattice.add(circle(r, M.shellLine));
                 }
             }
-
-            // Update camera target to center of Ewald sphere
-            // Frame the scene once (sphere and detector); later rebuilds keep the user's view
-            if (!rebuildAll.framed) {
-                // On narrow screens the bottom sheet covers the lower half, so aim lower to lift the scene
-                controls.target.set(4.6, window.innerWidth < 700 ? -14 : 0.9, 0);
-                rebuildAll.framed = true;
-            }
-
             buildDetector();
-
-            // 3. Calculate Diffraction (Intersections)
             updateDiffraction();
         }
 
         function updateDiffraction() {
-            groups.diffraction.clear();
-            const R_EWALD = SCALE / params.lambda;
-            const LATTICE_SPACING = SCALE / params.d;
-            const centerEwald = new THREE.Vector3(-R_EWALD, 0, 0);
+            clear(groups.diffraction);
+            const R = SCALE / params.lambda, S = SCALE / params.d, C = new THREE.Vector3(-R, 0, 0);
 
             if (params.mode === 'single') {
-                materials.detectorFrame.color.set(0x38e1ff);
-                // Apply rotation to the whole lattice
+                M.detectorFrame.color.set(0x4a505c);
                 const rad = params.rotation * Math.PI / 180;
                 groups.lattice.rotation.set(rad * 0.4, rad, rad * 0.2);
-                groups.lattice.updateMatrixWorld(true);
-
-                // Collision tolerance, kept below a third of the spacing so closely spaced points are not all flagged
-                const tolerance = Math.min(Math.max(0.2, LATTICE_SPACING * 0.08), LATTICE_SPACING * 0.3);
-
-                originalLatticePoints.forEach(pt => {
-                    const worldPos = pt.localPos.clone().applyMatrix4(groups.lattice.matrixWorld);
-                    const dist = worldPos.distanceTo(centerEwald);
-
-                    // Check intersection condition: Point lies on the Ewald sphere
-                    if (Math.abs(dist - R_EWALD) < tolerance && worldPos.x > -R_EWALD) {
-                        pt.mesh.material = materials.latticePoint; // Highlight bright gold
-                        pt.mesh.scale.setScalar(1.5 * pointScale);
-
-                        // Add glowing halo around the active point
-                        const halo = new THREE.Mesh(geoms.halo, materials.halo);
-                        halo.scale.setScalar(pointScale);
-                        halo.position.copy(worldPos);
+                groups.lattice.updateMatrix();
+                const tol = Math.min(Math.max(0.2, S * 0.08), S * 0.3);
+                latticePts.forEach(pt => {
+                    const w = pt.local.clone().applyMatrix4(groups.lattice.matrix);
+                    const dist = w.distanceTo(C);
+                    if (Math.abs(dist - R) < tol && w.x > -R) {
+                        pt.mesh.material = M.pointHit;
+                        pt.mesh.scale.setScalar(1.6 * pointScale);
+                        const dir = new THREE.Vector3().subVectors(w, C).normalize();
+                        const t = (DETECTOR_X - C.x) / dir.x;
+                        const hit = C.clone().addScaledVector(dir, t);
+                        // Beams that miss the detector screen are not drawn
+                        if (Math.abs(hit.y) > DET_SIZE / 2 || Math.abs(hit.z) > DET_SIZE / 2) return;
+                        const halo = new THREE.Mesh(GEO.halo, M.halo);
+                        halo.userData.shared = true;
+                        halo.scale.setScalar(pointScale); halo.position.copy(w);
                         groups.diffraction.add(halo);
-
-                        // Draw diffracted beam
-                        const dir = new THREE.Vector3().subVectors(worldPos, centerEwald).normalize();
-                        const dirUnit = dir.clone();
-                        const t = (DETECTOR_X - centerEwald.x) / dir.x;
-                        const hitPoint = new THREE.Vector3().copy(centerEwald).add(dir.multiplyScalar(t));
-
-                        const beam = createThickLine(centerEwald, hitPoint, materials.beamDiff, THICKNESS * 1.5);
-                        groups.diffraction.add(beam);
-                        groups.diffraction.add(createArrowhead(hitPoint, dirUnit, materials.beamDiff, THICKNESS * 5, 1.0));
-
-                        // Detector diffraction spot
-                        const spot = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), materials.spot);
-                        spot.position.copy(hitPoint);
-                        spot.position.x -= 0.14; // Prevent Z-fighting
-                        spot.rotation.y = Math.PI / 2;
-                        groups.diffraction.add(spot);
-                        const glow = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.1, 32), materials.spotGlow);
-                        glow.position.copy(hitPoint);
-                        glow.position.x -= 0.1;
-                        glow.rotation.y = Math.PI / 2;
-                        groups.diffraction.add(glow);
+                        groups.diffraction.add(rod(C, hit, M.beamDiff, T * 1.25));
+                        groups.diffraction.add(arrowhead(hit, dir, M.beamDiff, T * 4.5, 1.0));
+                        const spot = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), M.spot);
+                        spot.position.copy(hit); spot.position.x -= 0.14; spot.rotation.y = Math.PI / 2;
+                        const glow = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.1, 32), M.spotGlow);
+                        glow.position.copy(hit); glow.position.x -= 0.1; glow.rotation.y = Math.PI / 2;
+                        groups.diffraction.add(spot, glow);
                     } else {
-                        pt.mesh.material = materials.latticePointDim; // Dim inactive points
+                        pt.mesh.material = M.point;
                         pt.mesh.scale.setScalar(pointScale);
                     }
                 });
-            } else {
-                // Powder mode logic
-                groups.lattice.rotation.set(0, 0, 0);
+                return;
+            }
 
-                const fr = detectorFrame();
-                const maxN = Math.floor((2 * R_EWALD) / LATTICE_SPACING);
-                const [W, H] = detDims();
-
-                // Where does the ray C + t·u hit the detector screen? Returns the hit point or null.
-                const hitDetector = (u) => {
-                    const un = u.dot(fr.n);
-                    if (un <= 1e-6) return null;
-                    if (params.soller && params.detType !== '2d' && Math.abs(Math.asin(Math.max(-1, Math.min(1, u.y)))) > params.sollerAlpha / 2) return null;
-                    const p = fr.C.clone().addScaledVector(u, fr.D / un);
-                    const v = p.clone().sub(fr.P0);
-                    return (Math.abs(v.dot(fr.e1)) <= H / 2 && Math.abs(v.dot(fr.e2)) <= W / 2) ? p : null;
+            groups.lattice.rotation.set(0, 0, 0);
+            const fr = detectorFrame();
+            const maxN = Math.floor((2 * R) / S);
+            const [W, H] = detDims();
+            const hitDetector = (u) => {
+                const un = u.dot(fr.n);
+                if (un <= 1e-6) return null;
+                if (params.soller && params.detType !== '2d' && Math.abs(Math.asin(Math.max(-1, Math.min(1, u.y)))) > params.sollerAlpha / 2) return null;
+                const p = fr.C.clone().addScaledVector(u, fr.D / un);
+                const v = p.clone().sub(fr.P0);
+                return (Math.abs(v.dot(fr.e1)) <= H / 2 && Math.abs(v.dot(fr.e2)) <= W / 2) ? p : null;
+            };
+            const received = [];
+            for (let n = 1; n <= Math.min(maxN, MAX_ORDERS); n++) {
+                const r = n * S;
+                const xI = -(r * r) / (2 * R);
+                const rI = Math.sqrt(Math.max(0, r * r - xI * xI));
+                if (rI <= 0) continue;
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(rI, T * 1.6, 12, 128), M.ring);
+                ring.position.set(xI, 0, 0); ring.rotation.y = Math.PI / 2;
+                groups.diffraction.add(ring);
+                const cos2t = (xI + R) / R, sin2t = rI / R;
+                const dirAt = (phi) => new THREE.Vector3(cos2t, sin2t * Math.cos(phi), sin2t * Math.sin(phi));
+                if (Math.abs(cos2t) > 0.02) {
+                    const hgt = fr.D * Math.abs(cos2t);
+                    const cn = new THREE.Mesh(new THREE.CylinderGeometry(fr.D * sin2t, 0, hgt, 64, 1, true), M.cone);
+                    const s = Math.sign(cos2t);
+                    cn.rotation.z = -s * Math.PI / 2;
+                    cn.position.set(-R + s * hgt / 2, 0, 0);
+                    groups.diffraction.add(cn);
+                }
+                const STEPS = 720;
+                let run = [], hits = 0;
+                const flush = () => {
+                    if (run.length >= 2) groups.diffraction.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), Math.max(8, run.length), T * 2.2, 8, false), M.ring));
+                    run = [];
                 };
-
-                const received = [];
-                for (let n = 1; n <= Math.min(maxN, MAX_ORDERS); n++) {
-                    const r = n * LATTICE_SPACING;
-
-                    // Calculate intersection of two spheres
-                    const xIntersect = - (r * r) / (2 * R_EWALD);
-                    const rIntersect = Math.sqrt(Math.max(0, r * r - xIntersect * xIntersect));
-                    if (rIntersect <= 0) continue;
-
-                    // Collision ring on Ewald sphere surface (always shown)
-                    const ring = new THREE.Mesh(new THREE.TorusGeometry(rIntersect, THICKNESS * 2, 16, 128), materials.ringRed);
-                    ring.position.set(xIntersect, 0, 0);
-                    ring.rotation.y = Math.PI / 2;
-                    groups.diffraction.add(ring);
-
-                    // Cone half-angle 2θ about the beam (+x): cos 2θ = (xIntersect − C.x) / R
-                    const cos2t = (xIntersect + R_EWALD) / R_EWALD;
-                    const sin2t = rIntersect / R_EWALD;
-                    const dirAt = (phi) => new THREE.Vector3(cos2t, sin2t * Math.cos(phi), sin2t * Math.sin(phi));
-
-                    // Faint cone surface, truncated at the detector distance (also works for back-reflection)
-                    if (Math.abs(cos2t) > 0.02) {
-                        const hgt = fr.D * Math.abs(cos2t);
-                        const cone = new THREE.Mesh(new THREE.CylinderGeometry(fr.D * sin2t, 0, hgt, 64, 1, true), materials.cone);
-                        const s = Math.sign(cos2t);
-                        cone.rotation.z = -s * Math.PI / 2;            // +y axis → ±x
-                        cone.position.set(-R_EWALD + s * hgt / 2, 0, 0);
-                        groups.diffraction.add(cone);
-                    }
-
-                    // Debye–Scherrer trace = cone ∩ detector plane, clipped to the screen
-                    const STEPS = 720;
-                    let run = [];
-                    const flush = () => {
-                        if (run.length >= 2) {
-                            const curve = new THREE.CatmullRomCurve3(run);
-                            groups.diffraction.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, run.length), THICKNESS * 2.4, 8, false), materials.ringRed));
-                        }
-                        run = [];
-                    };
-                    let hits = 0;
-                    for (let i = 0; i <= STEPS; i++) {
-                        const p = hitDetector(dirAt((i / STEPS) * Math.PI * 2));
-                        if (p) { run.push(p); hits++; } else flush();
-                    }
-                    flush();
-                    // A narrow 0D window can fall between samples, so also test the azimuth that points straight at it
-                    if (!hits) {
-                        const toCentre = fr.n.clone();
-                        const phi0 = Math.atan2(toCentre.z, toCentre.y);
-                        const p = hitDetector(dirAt(phi0));
-                        if (p) {
-                            hits = 1;
-                            const dot = new THREE.Mesh(new THREE.SphereGeometry(THICKNESS * 4, 12, 12), materials.ringRed);
-                            dot.position.copy(p);
-                            groups.diffraction.add(dot);
-                        }
-                    }
-                    if (hits) received.push((Math.acos(Math.max(-1, Math.min(1, cos2t))) * 180 / Math.PI).toFixed(1));
-
-                    // Generator lines from the sample to the trace outline the cone where it reaches the screen
-                    // Fewer generator lines when many orders are drawn, so the fan stays readable
-                    const nGen = Math.min(maxN, MAX_ORDERS) > 4 ? 4 : 8;
-                    for (let g = 0; g < nGen; g++) {
-                        const p = hitDetector(dirAt(g * 2 * Math.PI / nGen));
-                        if (p) groups.diffraction.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([fr.C, p]), materials.coneLine));
+                for (let i = 0; i <= STEPS; i++) { const p = hitDetector(dirAt(i / STEPS * Math.PI * 2)); if (p) { run.push(p); hits++; } else flush(); }
+                flush();
+                if (!hits) {
+                    const phi0 = Math.atan2(fr.n.z, fr.n.y);
+                    const p = hitDetector(dirAt(phi0));
+                    if (p) {
+                        hits = 1;
+                        const dot = new THREE.Mesh(new THREE.SphereGeometry(T * 4, 12, 12), M.ring);
+                        dot.position.copy(p);
+                        groups.diffraction.add(dot);
                     }
                 }
-
-                // Signal readout: the frame turns red while at least one cone lands on the detector
-                materials.detectorFrame.color.set(received.length ? 0xff4d5e : 0x38e1ff);
-                const sig = document.getElementById('det-signal');
-                if (sig) sig.textContent = received.length
-                    ? 'Signal: ' + received.length + ' cone' + (received.length > 1 ? 's' : '') + ' on the detector (2θ = ' + received.join('°, ') + '°)'
-                    : 'No signal: no cone reaches the detector at this arm angle.';
-                if (sig && maxN > MAX_ORDERS) sig.textContent += ' Showing the first ' + MAX_ORDERS + ' of ' + maxN + ' orders.';
+                if (hits) received.push((Math.acos(Math.max(-1, Math.min(1, cos2t))) * 180 / Math.PI).toFixed(1));
+                const nGen = Math.min(maxN, MAX_ORDERS) > 4 ? 4 : 8;
+                for (let g = 0; g < nGen; g++) {
+                    const p = hitDetector(dirAt(g * 2 * Math.PI / nGen));
+                    if (p) groups.diffraction.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([fr.C, p]), M.coneLine));
+                }
             }
+            M.detectorFrame.color.set(received.length ? COL.beam : 0x4a505c);
+            const sig = document.getElementById('det-signal');
+            sig.classList.toggle('on', received.length > 0);
+            sig.textContent = received.length
+                ? 'Signal · ' + received.length + ' cone' + (received.length > 1 ? 's' : '') + ' · 2θ = ' + received.join('°, ') + '°'
+                : 'No signal · no cone reaches the detector';
+            if (maxN > MAX_ORDERS) sig.textContent += ' · first ' + MAX_ORDERS + ' of ' + maxN + ' orders shown';
         }
 
-        function setupEvents() {
-            const setLambda = (raw) => {
-                const hit = ANODES.find(([, l]) => Math.abs(raw - l) <= 0.015);
-                params.lambda = hit ? hit[1] : raw;
-                document.getElementById('val-lambda').innerText = hit
-                    ? params.lambda.toFixed(4) + ' Å · ' + hit[0] + ' Kα'
-                    : params.lambda.toFixed(2) + ' Å';
-                document.querySelectorAll('.anode-chips button').forEach(b =>
-                    b.classList.toggle('active', !!hit && parseFloat(b.dataset.lambda) === hit[1]));
-                rebuildAll();
-            };
-            document.getElementById('slider-lambda').addEventListener('input', (e) => setLambda(parseFloat(e.target.value)));
-            document.querySelectorAll('.anode-chips button').forEach(b => b.addEventListener('click', () => {
-                const l = parseFloat(b.dataset.lambda);
-                document.getElementById('slider-lambda').value = l.toFixed(2);
-                setLambda(l);
-            }));
+        // --- Controls ---
+        UI.initRanges();
+        const lamSlider = document.getElementById('slider-lambda');
+        const setLambda = (raw) => {
+            const hit = ANODES.find(([, l]) => Math.abs(raw - l) <= 0.015);
+            params.lambda = hit ? hit[1] : raw;
+            document.getElementById('val-lambda').textContent = hit ? params.lambda.toFixed(4) + ' Å · ' + hit[0] + ' Kα' : params.lambda.toFixed(2) + ' Å';
+            document.querySelectorAll('.seg.anode button').forEach(b => b.classList.toggle('active', !!hit && parseFloat(b.dataset.lambda) === hit[1]));
+            rebuildAll();
+        };
+        lamSlider.addEventListener('input', (e) => setLambda(parseFloat(e.target.value)));
+        document.querySelectorAll('.seg.anode button').forEach(b => b.addEventListener('click', () => {
+            const l = parseFloat(b.dataset.lambda);
+            lamSlider.value = l.toFixed(2); UI.paintRange(lamSlider);
+            setLambda(l);
+        }));
 
-            const dSlider = document.getElementById('slider-d');
-            dSlider.addEventListener('input', (e) => {
-                params.d = dFromSlider(parseFloat(e.target.value));
-                const txt = params.d.toFixed(params.d < 10 ? 2 : 1) + ' Å';
-                document.getElementById('val-d').innerText = txt;
-                dSlider.setAttribute('aria-valuetext', txt);
-                rebuildAll();
-            });
+        const dSlider = document.getElementById('slider-d');
+        dSlider.addEventListener('input', (e) => {
+            params.d = dFromSlider(parseFloat(e.target.value));
+            const txt = params.d.toFixed(params.d < 10 ? 2 : 1) + ' Å';
+            document.getElementById('val-d').textContent = txt;
+            dSlider.setAttribute('aria-valuetext', txt);
+            rebuildAll();
+        });
 
-            document.querySelectorAll('input[name="dettype"]').forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    params.detType = e.target.value;
-                    // Soller option only for the scanning detectors (1D strip, 0D point)
-                    document.getElementById('soller-row').hidden = params.detType === '2d';
-                    document.getElementById('soller-note').hidden = params.detType === '2d' || !params.soller;
-                    document.getElementById('det-0d-note').hidden = params.detType !== '0d';
-                    buildDetector();
-                    updateDiffraction();
-                });
-            });
+        document.querySelectorAll('input[name="dettype"]').forEach(r => r.addEventListener('change', (e) => {
+            params.detType = e.target.value;
+            document.getElementById('soller-row').hidden = params.detType === '2d';
+            document.getElementById('det-0d-note').hidden = params.detType !== '0d';
+            updateTilt();
+            buildDetector(); updateDiffraction();
+        }));
+        const sollerOn = document.getElementById('soller-on'), sollerAlpha = document.getElementById('soller-alpha');
+        const syncSoller = () => {
+            params.soller = sollerOn.checked;
+            params.sollerAlpha = parseFloat(sollerAlpha.value);
+            sollerAlpha.disabled = !params.soller;
+            buildDetector(); updateDiffraction();
+        };
+        sollerOn.addEventListener('change', syncSoller);
+        sollerAlpha.addEventListener('change', syncSoller);
+        sollerAlpha.disabled = true;
 
-            const sollerOn = document.getElementById('soller-on'), sollerAlpha = document.getElementById('soller-alpha');
-            const syncSoller = () => {
-                params.soller = sollerOn.checked;
-                params.sollerAlpha = parseFloat(sollerAlpha.value);
-                sollerAlpha.disabled = !params.soller;
-                document.getElementById('soller-note').hidden = !params.soller;
-                buildDetector();
-                updateDiffraction();
-            };
-            sollerOn.addEventListener('change', syncSoller);
-            sollerAlpha.addEventListener('change', syncSoller);
-            sollerAlpha.disabled = true;
+        document.getElementById('slider-det').addEventListener('input', (e) => {
+            params.det2theta = parseFloat(e.target.value);
+            document.getElementById('val-det').textContent = params.det2theta.toFixed(1) + '°';
+            buildDetector(); updateDiffraction();
+        });
+        document.getElementById('slider-rot').addEventListener('input', (e) => {
+            params.rotation = parseFloat(e.target.value);
+            document.getElementById('val-rot').textContent = params.rotation + '°';
+            if (params.mode === 'single') updateDiffraction();
+        });
+        document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener('change', (e) => {
+            params.mode = e.target.value;
+            const single = params.mode === 'single';
+            document.getElementById('rotation-wrap').hidden = !single;
+            document.getElementById('powder-wrap').hidden = single;
+            document.getElementById('guide-single').hidden = !single;
+            document.getElementById('guide-powder').hidden = single;
+            updateTilt();
+            rebuildAll();
+        }));
 
-            document.getElementById('slider-det').addEventListener('input', (e) => {
-                params.det2theta = parseFloat(e.target.value);
-                document.getElementById('val-det').innerText = params.det2theta.toFixed(1) + '°';
-                buildDetector();
-                updateDiffraction();
-            });
+        // Guide popover (closed by default)
+        const gBtn = document.getElementById('guide-btn'), guide = document.getElementById('guide');
+        const setGuide = (open) => { guide.hidden = !open; gBtn.setAttribute('aria-expanded', String(open)); };
+        gBtn.addEventListener('click', () => setGuide(guide.hidden));
+        document.getElementById('guide-close').addEventListener('click', () => { setGuide(false); gBtn.focus(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !guide.hidden) { setGuide(false); gBtn.focus(); } });
+        document.addEventListener('pointerdown', (e) => { if (!guide.hidden && !guide.contains(e.target) && e.target !== gBtn) setGuide(false); });
 
-            document.getElementById('slider-rot').addEventListener('input', (e) => {
-                params.rotation = parseFloat(e.target.value);
-                document.getElementById('val-rot').innerText = params.rotation + '°';
-                if(params.mode === 'single') updateDiffraction();
-            });
-
-            document.querySelectorAll('input[name="mode"]').forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    params.mode = e.target.value;
-                    const rotWrap = document.getElementById('rotation-wrap');
-                    const powWrap = document.getElementById('powder-wrap');
-                    const iTitle = document.getElementById('inst-title');
-                    const iDesc = document.getElementById('inst-desc');
-
-                    if (params.mode === 'single') {
-                        rotWrap.style.display = 'block';
-                        powWrap.style.display = 'none';
-                        iTitle.innerText = "Guide: Single Crystal Mode";
-                        iDesc.innerText = "Left-drag to rotate the 3D view; hold the right mouse button and drag to pan. Adjust the 'Rotate Crystal' slider, or tweak λ and d, to observe reciprocal points hitting the Ewald sphere and triggering diffraction beams!";
-                    } else {
-                        rotWrap.style.display = 'none';
-                        powWrap.style.display = 'block';
-                        iTitle.innerText = "Guide: Powder Mode";
-                        iDesc.innerHTML = "Crystal orientations are randomized. Reciprocal points form continuous shells.<br>These shells intersect the Ewald sphere to form sharp collision rings and project hollow diffraction cones.";
-                    }
-
-                    rebuildAll();
-                });
-            });
-
-            window.addEventListener('resize', () => {
-                const c = document.getElementById('canvas-container');
-                camera.aspect = c.clientWidth / c.clientHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(c.clientWidth, c.clientHeight);
+        // Labels keep a steady on-screen size (perspective: scale with distance), growing a little when you zoom in
+        const _p = new THREE.Vector3();
+        function sizeLabels() {
+            const hPx = Math.max(1, el.clientHeight), k = 2 * Math.tan(camera.fov * Math.PI / 360) / hPx;
+            scene.traverse(o => {
+                const L = o.isSprite && o.userData.label;
+                if (!L) return;
+                o.getWorldPosition(_p);
+                const dist = camera.position.distanceTo(_p);
+                const grow = dist >= 75 ? 1 : Math.pow(75 / dist, 0.5);
+                const h = L.px * L.box * k * dist * grow;
+                o.scale.set(h * L.aspect, h, 1);
             });
         }
 
-
-        // Constant on-screen label size: scale each label by its distance to the camera
-        function updateLabelScales() {
-            if (labelRefDistance === null) labelRefDistance = 75.6; // fixed reference so label size does not depend on the opening distance
-            [groups.detector, groups.ewald].forEach(g => g.children.forEach(ch => {
-                if (!ch.isSprite || !ch.userData.baseScale) return;
-                ch.getWorldPosition(_labelPos);
-                // zoomed out: constant screen size; zoomed in: labels grow gently so they stay easy to read
-                const r = camera.position.distanceTo(_labelPos) / labelRefDistance;
-                const f = LABEL_BOOST * Math.min(8, Math.max(0.25, r >= 1 ? r : Math.pow(r, 0.45)));
-                ch.scale.set(ch.userData.baseScale[0] * f, ch.userData.baseScale[1] * f, 1);
-            }));
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
+        function frame() {
+            requestAnimationFrame(frame);
+            const dt = tiltTarget - world.rotation.x;
+            if (Math.abs(dt) > 1e-4) world.rotation.x += UI.reduceMotion ? dt : dt * 0.08;
             controls.update();
-            updateLabelScales();
+            sizeLabels();
             renderer.render(scene, camera);
         }
+
+        rebuildAll();
+        frame();
+        if (document.fonts && document.fonts.load) {
+            Promise.all([document.fonts.load('500 64px "Inter"'), document.fonts.load('italic 500 64px "Newsreader"')]).then(rebuildAll, () => {});
+        }
+    })();
     </script>
 </body>
 </html>
