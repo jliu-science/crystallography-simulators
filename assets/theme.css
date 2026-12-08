@@ -104,4 +104,13 @@ input[type=range].range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 
 .section-label { margin: 20px 0 8px; font: italic 400 15px/1.2 var(--serif); color: var(--ink); }
 .note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
+/* Fold handle for the phone-portrait control sheet */
+.sheet-grip { display: none; }
+@media (max-width: 860px) and (orientation: portrait) {
+  .sheet-grip { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% + 44px); margin: 0 -22px 10px; height: 30px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--sheet); color: var(--muted); font: 500 11px/1 var(--sans); letter-spacing: .04em; cursor: pointer; }
+  .sheet-grip::before { content: ""; width: 34px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  body.sheet-min .panel > :not(.sheet-grip) { display: none !important; }
+  body.sheet-min .sheet-grip { margin-bottom: 0; border-bottom: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

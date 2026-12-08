@@ -7,10 +7,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/theme.css">
+    <link rel="stylesheet" href="assets/theme.css?v=2">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="assets/ui.js"></script>
+    <script src="assets/ui.js?v=2"></script>
     <style>
         html, body { height: 100%; }
         body { display: grid; grid-template-columns: minmax(0, 1fr) 356px; overflow: hidden; }
@@ -28,12 +28,23 @@
         .key li { display: flex; align-items: center; gap: 7px; }
         .key i { flex: none; width: 14px; height: 2px; border-radius: 1px; }
         .key i.dot { width: 7px; height: 7px; border-radius: 50%; margin: 0 3.5px; }
-        @media (max-width: 860px) {
-            html, body { height: auto; }
-            body { display: block; overflow: auto; }
-            .stage { grid-template-columns: 1fr; }
-            .stage .vp { height: 44vh; min-height: 260px; }
-            .panel { border-left: 0; border-top: 1px solid var(--line); }
+        /* Phone portrait: views fill the top, controls scroll in a fixed lower sheet that can be folded away */
+        @media (max-width: 860px) and (orientation: portrait) {
+            html, body { height: 100%; }
+            body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+            .stage { flex: 1 1 auto; min-height: 0; padding: 6px; gap: 6px; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+            .stage .vp { height: auto; min-height: 0; }
+            .panel { flex: 0 0 auto; height: 46vh; height: 46dvh; border-left: 0; border-top: 1px solid var(--line); padding-top: 0; }
+            body.sheet-min .panel { height: auto; overflow: hidden; }
+        }
+        /* Phone in landscape: views left, controls right, everything on one screen */
+        @media (orientation: landscape) and (max-height: 560px) {
+            html, body { height: 100%; }
+            body { height: 100vh; height: 100dvh; grid-template-columns: minmax(0, 1fr) minmax(250px, 36%); overflow: hidden; }
+            .stage { padding: 6px; gap: 6px; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; min-height: 0; }
+            .stage .vp { height: auto; min-height: 0; }
+            .panel { padding: 10px 14px 14px; }
+            .panel-title { margin-top: 10px; font-size: 22px; }
         }
     </style>
 </head>

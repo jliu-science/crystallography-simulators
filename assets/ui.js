@@ -127,5 +127,21 @@
     return s;
   }
 
+  // Phone portrait: a handle at the top of the control sheet folds it away to give the 3D view the whole screen
+  function sheetGrip() {
+    var panel = document.querySelector('.panel');
+    if (!panel || panel.querySelector('.sheet-grip')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sheet-grip'; b.setAttribute('aria-expanded', 'true');
+    var label = document.createElement('span'); label.textContent = 'Hide controls'; b.appendChild(label);
+    b.addEventListener('click', function () {
+      var min = document.body.classList.toggle('sheet-min');
+      b.setAttribute('aria-expanded', String(!min));
+      label.textContent = min ? 'Show controls' : 'Hide controls';
+    });
+    panel.insertBefore(b, panel.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sheetGrip); else sheetGrip();
+
   window.UI = { initRanges: initRanges, paintRange: paintRange, stepper: stepper, viewport: viewport, takeControl: takeControl, textSprite: textSprite, reduceMotion: reduceMotion };
 })();
