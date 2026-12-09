@@ -20,6 +20,11 @@
     .topbar nav a { font-size: 13px; color: var(--ink-2); text-decoration: none; }
     .topbar nav a:hover { color: var(--ink); }
     @media (max-width: 640px) { .topbar nav { display: none; } .topbar .gh-pill { margin-left: auto; } }
+    /* suite drawer (I / IV): trigger sits next to the brand; drawer content lines up with the page column */
+    .topbar .sd-trigger { margin-left: -16px; }
+    .topbar .sd-inner { max-width: 1120px; padding-left: 28px; padding-right: 28px; }
+    @media (max-width: 640px) { .topbar .inner { gap: 12px; } .topbar .sd-trigger { margin-left: -4px; } }
+    @media (max-width: 380px) { .topbar .brand { font-size: 16px; } }
 
     /* hero */
     .hero { padding: 64px 0 40px; }
@@ -50,6 +55,7 @@
     .pulse { transform-box: fill-box; transform-origin: center; animation: breathe 3.2s ease-in-out infinite; }
     @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   </style>
+  <script src="assets/suite-drawer.js?v=5" defer></script>
   <script data-goatcounter="https://jliu-science.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
