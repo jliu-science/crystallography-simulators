@@ -7,6 +7,7 @@ authors:
   - family-names: Liu
     given-names: Jie
     orcid: "https://orcid.org/0000-0002-1301-057X"
+doi: "10.5281/zenodo.25011474"
 repository-code: "https://github.com/jliu-science/crystallography-simulators"
 url: "https://jliu-science.github.io/crystallography-simulators/"
 license: MIT

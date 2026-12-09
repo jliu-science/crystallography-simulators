@@ -1,5 +1,7 @@
 # Crystallography Simulators
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25011474.svg)](https://doi.org/10.5281/zenodo.25011474)
+
 Interactive 3D simulators that show how lattice planes become reciprocal-space points, and how the Ewald sphere decides which ones diffract.
 
 - **Ewald Sphere 3D**: rotate the crystal, change λ and d, and watch reciprocal points hit the sphere and trigger diffraction beams.
