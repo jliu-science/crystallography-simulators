@@ -1,0 +1,22 @@
+{
+  "title": "Crystallography Simulators",
+  "description": "Interactive 3D browser simulators showing how lattice planes become reciprocal-lattice points and how the Ewald sphere decides which reflections diffract.",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Liu, Jie",
+      "orcid": "0000-0002-1301-057X"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "crystallography",
+    "X-ray diffraction",
+    "Ewald sphere",
+    "reciprocal lattice",
+    "teaching",
+    "simulation"
+  ],
+  "notes": "Code is released under the MIT License; text, figures and other content under CC BY 4.0 (see CONTENT-LICENSE.md), with the exclusions listed there."
+}

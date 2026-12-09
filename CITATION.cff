@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Crystallography Simulators"
+abstract: "Interactive 3D browser simulators showing how lattice planes become reciprocal-lattice points and how the Ewald sphere decides which reflections diffract."
+authors:
+  - family-names: Liu
+    given-names: Jie
+    orcid: "https://orcid.org/0000-0002-1301-057X"
+repository-code: "https://github.com/jliu-science/crystallography-simulators"
+url: "https://jliu-science.github.io/crystallography-simulators/"
+license: MIT
+keywords:
+  - crystallography
+  - X-ray diffraction
+  - Ewald sphere
+  - reciprocal lattice
+  - teaching
+  - simulation
