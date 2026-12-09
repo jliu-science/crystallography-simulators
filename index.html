@@ -16,10 +16,7 @@
     .topbar { background: var(--band); border-bottom: 1px solid var(--line); }
     .topbar .inner { height: 60px; display: flex; align-items: center; gap: 28px; }
     .brand { font: 500 18px/1 var(--serif); letter-spacing: -.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
-    .topbar nav { margin-left: auto; display: flex; gap: 24px; }
-    .topbar nav a { font-size: 13px; color: var(--ink-2); text-decoration: none; }
-    .topbar nav a:hover { color: var(--ink); }
-    @media (max-width: 640px) { .topbar nav { display: none; } .topbar .gh-pill { margin-left: auto; } }
+    .topbar .gh-pill { margin-left: auto; }
     /* suite drawer (I / IV): trigger sits next to the brand; drawer content lines up with the page column */
     .topbar .sd-trigger { margin-left: -16px; }
     .topbar .sd-inner { max-width: 1120px; padding-left: 28px; padding-right: 28px; }
@@ -71,9 +68,6 @@
   <header class="topbar">
     <div class="inner">
       <a class="brand" href="#top">Crystallography Simulators</a>
-      <nav aria-label="Main">
-        <a href="#simulators">Simulators</a>
-      </nav>
       <a class="gh-pill" href="https://github.com/jliu-science/crystallography-simulators" target="_blank" rel="noopener noreferrer" title="Source on GitHub — leave a star if you found it helpful">GitHub ↗</a>
     </div>
   </header>
