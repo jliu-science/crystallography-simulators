@@ -50,6 +50,12 @@
     footer { background: transparent; padding: 8px 0 40px; }
     footer .inner::before { content: ""; display: block; width: 64px; height: 1px; margin: 0 auto 20px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
     footer p { margin: 0; text-align: center; color: var(--faint); font-weight: 400; font-size: 13px; letter-spacing: .01em; }
+    footer p.cite { margin: 0 auto 10px; max-width: 680px; font: 400 12px/1.6 var(--sans); color: var(--muted); }
+    footer p.cite i { font-style: italic; }
+    footer p.cite a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; overflow-wrap: anywhere; }
+    footer p.cite a:hover { color: var(--accent); }
+    .cite-copy { margin-left: 6px; padding: 1px 8px; font: 500 11px/1.6 var(--mono); color: var(--ink-2); background: var(--band); border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; vertical-align: 1px; }
+    .cite-copy:hover { color: var(--ink); border-color: var(--ink-2); }
 
     @keyframes breathe { 0%, 100% { opacity: .18; transform: scale(1); } 50% { opacity: .42; transform: scale(1.35); } }
     .pulse { transform-box: fill-box; transform-origin: center; animation: breathe 3.2s ease-in-out infinite; }
@@ -144,6 +150,7 @@
 
   <footer>
     <div class="inner">
+      <p class="cite">Cite: <span id="cite-text">Liu, J. (2026). <i>Crystallography Simulators</i> [Software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.25011474">https://doi.org/10.5281/zenodo.25011474</a></span><button type="button" class="cite-copy" data-cite="cite-text">Copy</button></p>
       <p>© Copyright 2026 J. Liu.</p>
     </div>
   </footer>
@@ -210,6 +217,15 @@
       (function loop() { theta += 0.0014; draw(0.03); requestAnimationFrame(loop); })();
     }
   })();
+  </script>
+  <script>
+  document.querySelectorAll('.cite-copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = document.getElementById(b.dataset.cite).textContent.replace(/\s+/g, ' ').trim();
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {}); 
+    });
+  });
   </script>
 </body>
 </html>
