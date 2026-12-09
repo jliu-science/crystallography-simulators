@@ -12,3 +12,8 @@ The simulators load Three.js, OrbitControls, and Tailwind CSS from public CDNs, 
 ## Hosting
 
 GitHub Pages serves these static HTML files from the `main` branch, repository root. No build step is required.
+
+## Licence
+
+Code: [MIT](LICENSE). Texts and figures: [CC BY 4.0](CONTENT-LICENSE.md). © Copyright 2026 Jliu.
+Three.js, OrbitControls and the web fonts are loaded from public CDNs and keep their own licences.
