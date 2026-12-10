@@ -17,5 +17,5 @@ GitHub Pages serves these static HTML files from the `main` branch, repository r
 
 ## Licence
 
-Code: [MIT](LICENSE). Texts and figures: [CC BY 4.0](CONTENT-LICENSE.md). © Copyright 2026 Jliu.
+Code: [MIT](LICENSE). Texts and figures: [CC BY 4.0](CONTENT-LICENSE.md). © 2026 J. Liu.
 Three.js, OrbitControls and the web fonts are loaded from public CDNs and keep their own licences.
