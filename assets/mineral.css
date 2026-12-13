@@ -44,3 +44,12 @@
 
 #vector-caption{position:absolute;bottom:12px;left:0;width:100%;z-index:2;text-align:center;pointer-events:none;color:#ffd166;font:12px var(--mono)}
 #vp-recip .vp-hint{display:none}
+
+/* Desktop workspace */
+@media (min-width: 1024px) {
+  .topbar .inner {height:50px}
+  main .hero {padding:26px 0 22px}
+  main .hero h1 {font-size:32px;line-height:1.2}
+  main .hero p {font-size:16px;line-height:1.45;margin-top:8px}
+  .panel .panel-title {font-size:23px;line-height:1.2;margin:12px 0 5px}
+}
