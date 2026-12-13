@@ -48,16 +48,17 @@
         }
     </style>
   <script data-goatcounter="https://jliu-science.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="stylesheet" href="assets/mineral.css">
 </head>
 <body>
     <main class="stage" aria-label="3D views">
         <div class="vp" id="vp-real">
             <span class="vp-tag">Real space <span class="vp-sys">· simple cubic</span></span>
-            <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
+            <span class="vp-hint">Drag to orbit · Pinch or scroll to zoom</span>
         </div>
-        <div class="vp" id="vp-recip">
+        <div class="vp" id="vp-recip"><span id="vector-caption"></span>
             <span class="vp-tag">Reciprocal space <span class="vp-sys">· simple cubic, a* = 1/a</span></span>
-            <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
+            <span class="vp-hint">Drag to orbit · Pinch or scroll to zoom</span>
         </div>
     </main>
 
@@ -85,7 +86,7 @@
             <div class="stepper" id="st-k" data-name="k" data-min="-4" data-max="4" data-value="1"></div>
             <div class="stepper" id="st-l" data-name="l" data-min="-4" data-max="4" data-value="0"></div>
         </div>
-        <p class="note">Click a value and use the arrow keys, or scroll over it, to step.</p>
+        <p class="note">Tap + or − to change a Miller index.</p>
 
         <div class="section-label">Mapping physics</div>
         <table class="data-table">
@@ -98,8 +99,8 @@
         <p id="stat-hint" class="zero-hint">(000) is not a plane — choose a non-zero index.</p>
 
         <ul class="key" aria-label="Key">
-            <li><i style="background:#6cb8a6"></i>(hkl) planes</li>
-            <li><i style="background:#dc7b62"></i>Plane normal <span class="serif">&nbsp;n</span></li>
+            <li><i style="background:#50d4ba"></i>(hkl) planes</li>
+            <li><i style="background:#ff9566"></i>Plane normal <span class="serif">&nbsp;n</span></li>
             <li><i class="dot" style="background:#6e7482"></i>Reciprocal points</li>
             <li><i style="background:#e5b567"></i>Vector <span class="serif">&nbsp;G(hkl)</span></li>
         </ul>
@@ -119,18 +120,18 @@
 
         // --- Materials: mineral optics ---
         const M = {
-            atom: new THREE.MeshPhongMaterial({ color: 0xebe8e0, shininess: 40, specular: 0x3a3833 }),
+            atom: new THREE.MeshPhongMaterial({ color: 0xf5f3ea, shininess: 40, specular: 0x3a3833 }),
             atomOn: new THREE.MeshPhongMaterial({ color: 0x8bd1c1, shininess: 50, specular: 0x2a3f3a, emissive: 0x0d2a24 }),
-            plane: new THREE.MeshBasicMaterial({ color: 0x6cb8a6, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }),
-            planeMid: new THREE.MeshBasicMaterial({ color: 0x6cb8a6, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+            plane: new THREE.MeshBasicMaterial({ color: 0x50d4ba, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false }),
+            planeMid: new THREE.MeshBasicMaterial({ color: 0x50d4ba, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
             planeEdge: new THREE.LineBasicMaterial({ color: 0x8bd1c1, transparent: true, opacity: 0.26 }),
             planeEdgeMid: new THREE.LineBasicMaterial({ color: 0x8bd1c1, transparent: true, opacity: 0.85 }),
-            normal: new THREE.MeshBasicMaterial({ color: 0xdc7b62 }),
-            dim: new THREE.MeshBasicMaterial({ color: 0xebe8e0, transparent: true, opacity: 0.7 }),
+            normal: new THREE.MeshBasicMaterial({ color: 0xff9566 }),
+            dim: new THREE.MeshBasicMaterial({ color: 0xf5f3ea, transparent: true, opacity: 0.7 }),
             realEdge: new THREE.LineBasicMaterial({ color: 0x5a5f6b, transparent: true, opacity: 0.5 }),
 
             point: new THREE.MeshPhongMaterial({ color: 0x6e7482, shininess: 20, specular: 0x22252b }),
-            pointOrigin: new THREE.MeshPhongMaterial({ color: 0xebe8e0, shininess: 40, specular: 0x3a3833 }),
+            pointOrigin: new THREE.MeshPhongMaterial({ color: 0xf5f3ea, shininess: 40, specular: 0x3a3833 }),
             pointActive: new THREE.MeshPhongMaterial({ color: 0xe5b567, shininess: 70, specular: 0x7a6038, emissive: 0x1e1406 }),
             halo: new THREE.MeshBasicMaterial({ color: 0xe5b567, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false }),
             gVec: new THREE.MeshBasicMaterial({ color: 0xe5b567 }),
@@ -164,7 +165,7 @@
             const v = { el, scene, camera, renderer, controls, fit, labels: [], halfH: fit };
             const resize = () => {
                 const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight), asp = w / h;
-                v.halfH = Math.max(fit, fit / asp);
+                v.halfH = Math.max(fit, fit / asp) * (w < 270 ? 1.08 : 1);
                 camera.left = -v.halfH * asp; camera.right = v.halfH * asp; camera.top = v.halfH; camera.bottom = -v.halfH;
                 camera.updateProjectionMatrix();
                 renderer.setSize(w, h, false);
@@ -276,13 +277,14 @@
         }
 
         function updateMapping() {
+            document.getElementById('vector-caption').textContent = '';
             clear(realG.planes); clear(realG.marks); clear(recipG.marks);
             const { h, k, l, a } = params;
             const zero = !h && !k && !l;
             const s = a * REAL_UNIT, sr = RECIP_UNIT / a;
 
-            label(real, realG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#ebe8e0' }, SERIF), [1.7, -0.5]);
-            label(recip, recipG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#ebe8e0' }, SERIF), [1.7, -0.5]);
+            label(real, realG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
+            label(recip, recipG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
 
             realG.atoms.children.forEach(m => {
                 const [i, j, kk] = m.userData.ijk;
@@ -349,7 +351,9 @@
                 recipG.marks.add(cone(gTip, gd, M.gVec, T * 3.6, gl));
                 const halo = new THREE.Mesh(G.halo, M.halo); halo.userData.shared = true; halo.position.copy(target);
                 recipG.marks.add(halo);
-                label(recip, recipG.marks, 'G(' + hklText() + ') = 1/d', target.clone(), { px: 13, color: '#e5b567', weight: 500 }, [-0.18, -0.6]);
+                const caption = 'G(' + hklText() + ') · |G| = 1/d';
+                document.getElementById('vector-caption').textContent = caption;
+
             }
         }
 
@@ -387,7 +391,7 @@
             v.scene.traverse(o => {
                 const L = o.isSprite && o.userData.label;
                 if (!L) return;
-                const hWorld = L.px * L.box * unitPerPx * grow;
+                const hWorld = (v.el.clientWidth < 270 ? 0.72 : 1) * L.px * L.box * unitPerPx * grow;
                 o.scale.set(hWorld * L.aspect, hWorld, 1);
             });
         }

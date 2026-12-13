@@ -1,0 +1,46 @@
+:root{--paper:#f5f6f5;--paper-2:#eaf0f3;--line:#dce3e7;--ink:#17283b;--ink-2:#354b60;--muted:#526477;--faint:#60758a;--accent:#285fa8;--jade:#08796e;--vp-bg:radial-gradient(ellipse at 50% 45%,#192f43,#0b111a)}
+.stage.ewald{grid-template-columns:minmax(0,1fr) minmax(180px,28%);grid-template-rows:minmax(0,1fr) auto;gap:8px}
+.det,.playback{background:#101923;color:#f5f3ea;border-radius:8px;display:flex;align-items:center;gap:10px;padding:10px}
+.det{flex-direction:column;justify-content:center;min-height:0;font-size:13px}
+.det canvas{width:100%;height:auto;min-height:0;object-fit:contain}
+.det output{color:#ffda87;font:12px var(--mono)}
+.playback{grid-column:1/-1}
+.playback[hidden]{display:none}
+.playback button{background:#ffd166;color:#101923;padding:8px 12px;border:0;border-radius:5px;min-width:68px;cursor:pointer}
+.playback input{flex:1;min-width:0;accent-color:#ffd166}
+.playback output{width:4ch;font:14px var(--mono)}
+@media(max-width:860px) and (orientation:portrait){
+ .stage:not(.ewald){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+ .stage.ewald{grid-template-columns:56fr 44fr;gap:4px}
+ body:not(.sheet-min) .panel{height:58dvh;padding:0 14px 20px}
+ .hero{padding:24px 0 16px}
+ .hero p{font-size:14px}
+ .panel-title{font-size:22px;margin:10px 0 4px}
+ .panel-sub,.panel-title+.note{margin-bottom:8px}
+ .field{margin-top:8px}
+}
+@media(pointer:coarse),(max-width:900px){
+ .stage .vp-tag{font-size:12px;left:6px;top:8px}
+ .stage .vp-tag span,.vp-hint{display:none}
+ .det{padding:5px;gap:4px}
+ .playback{padding:6px}
+ .stage.ewald{grid-template-columns:56fr 44fr}
+ .stage .vp{min-width:0}
+ .panel .range{min-height:26px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .stage.ewald{grid-template-columns:58fr 42fr}
+ .stage.ewald .det canvas{max-height:calc(100dvh - 140px)}
+}
+.det canvas{height:auto;max-height:90%;object-fit:contain}
+@media(pointer:coarse) {
+ .stage.ewald .vp-tag {color:#8ae6ff;font:12px var(--sans)}
+ .panel .note {font-size:12px}
+}
+@media(max-width:860px) and (orientation:portrait) {
+ body:not(.sheet-min) .stage:not(.ewald) {flex:0 0 min(35dvh,70vw)}
+ body:not(.sheet-min):has(.stage:not(.ewald)) .panel {flex:1;height:auto}
+}
+
+#vector-caption{position:absolute;bottom:12px;left:0;width:100%;z-index:2;text-align:center;pointer-events:none;color:#ffd166;font:12px var(--mono)}
+#vp-recip .vp-hint{display:none}

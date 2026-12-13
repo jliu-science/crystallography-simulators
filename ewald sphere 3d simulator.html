@@ -60,13 +60,16 @@
         }
     </style>
   <script data-goatcounter="https://jliu-science.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="stylesheet" href="assets/mineral.css">
 </head>
 <body>
-    <main class="stage">
+    <main class="stage ewald">
         <div class="vp" id="vp">
-            <span class="vp-tag">Reciprocal space · Ewald construction <span style="font:400 11.5px var(--sans);color:rgba(235,232,224,.5)">· simple cubic lattice, spacing 1/d</span></span>
+            <span class="vp-tag">Ewald sphere · r = 1/λ <span style="font:400 11.5px var(--sans);color:rgba(235,232,224,.5)">· simple cubic lattice, spacing 1/d</span></span>
             <span class="vp-hint">Drag to orbit · Scroll to zoom</span>
         </div>
+    <section class="det"><strong>Detector</strong><canvas width="520" height="520" id="frame"></canvas><output id="hits"></output></section>
+        <div class="playback"><button id="play" type="button">Play</button><input type="range" min="0" max="360" value="0" aria-label="Scan rotation" id="scan"><output id="degrees">0°</output></div>
     </main>
 
     <aside class="panel" aria-label="Controls">
@@ -153,9 +156,9 @@
 
         <ul class="key" aria-label="Key">
             <li><i class="ring"></i>Ewald sphere, r = 1/λ</li>
-            <li><i class="dot" style="background:#767c8a"></i>Cubic reciprocal lattice, 1/d</li>
+            <li><i class="dot" style="background:#aabed1"></i>Cubic reciprocal lattice, 1/d</li>
             <li><i style="background:#e06a4f"></i>Diffracted beam</li>
-            <li><i style="background:#ebe8e0"></i>Incident beam k₀</li>
+            <li><i style="background:#f5f3ea"></i>Incident beam k₀</li>
         </ul>
     </aside>
 
@@ -181,14 +184,14 @@
         const T = 0.04;
         const SERIF = { family: '"Newsreader", Georgia, serif', italic: true, weight: 500 };
 
-        const COL = { gold: 0xd4a56a, silver: 0x767c8a, hit: 0xf0c27a, beam: 0xe06a4f, ivory: 0xebe8e0, smoke: 0x1d2129 };
+        const COL = { gold: 0xffd166, silver: 0xaabed1, hit: 0xf0c27a, beam: 0xff9566, ivory: 0xf5f3ea, smoke: 0x1d2129 };
 
         // Champagne-bronze glass: almost clear in the middle, a fine warm rim, a soft highlight. View-space light.
         function glass(side, strength) {
             return new THREE.ShaderMaterial({
                 uniforms: {
-                    baseColor: { value: new THREE.Color(COL.gold) },
-                    rimColor: { value: new THREE.Color(0xf2d3a2) },
+                    baseColor: { value: new THREE.Color(0x56cfe1) },
+                    rimColor: { value: new THREE.Color(0xb1f1ff) },
                     lightDir: { value: new THREE.Vector3(-0.55, 0.65, 0.55).normalize() },
                     strength: { value: strength }
                 },
@@ -210,7 +213,7 @@
                         float lam = max(dot(n, lightDir), 0.0);
                         float spec = pow(max(dot(reflect(-lightDir, n), v), 0.0), 60.0);
                         vec3 col = baseColor * (0.55 + 0.5 * lam) + rimColor * rim * 0.6 + vec3(1.0, 0.95, 0.86) * spec * 0.5;
-                        float a = (0.10 + 0.04 * lam + 0.34 * rim + 0.22 * spec) * strength;
+                        float a = (0.065 + 0.03 * lam + 0.34 * rim + 0.22 * spec) * strength;
                         gl_FragColor = vec4(col, clamp(a, 0.0, 0.6));
                     }`,
                 transparent: true, depthWrite: false, side: side
@@ -220,8 +223,8 @@
         const M = {
             glassBack: glass(THREE.BackSide, 0.5),
             glassFront: glass(THREE.FrontSide, 1.0),
-            outline: new THREE.LineBasicMaterial({ color: COL.gold, transparent: true, opacity: 0.42, depthWrite: false }),
-            outlineFaint: new THREE.LineBasicMaterial({ color: COL.gold, transparent: true, opacity: 0.18, depthWrite: false }),
+            outline: new THREE.LineBasicMaterial({ color: 0x56cfe1, transparent: true, opacity: 0.42, depthWrite: false }),
+            outlineFaint: new THREE.LineBasicMaterial({ color: 0x56cfe1, transparent: true, opacity: 0.18, depthWrite: false }),
             sample: new THREE.MeshBasicMaterial({ color: COL.gold }),
 
             point: new THREE.MeshPhongMaterial({ color: COL.silver, shininess: 20, specular: 0x22252b }),
@@ -229,7 +232,7 @@
             origin: new THREE.MeshBasicMaterial({ color: COL.ivory }),
             halo: new THREE.MeshBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
 
-            beamIn: new THREE.MeshBasicMaterial({ color: COL.ivory, transparent: true, opacity: 0.85 }),
+            beamIn: new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.85 }),
             beamDiff: new THREE.MeshBasicMaterial({ color: COL.beam }),
             spot: new THREE.MeshBasicMaterial({ color: COL.beam, side: THREE.DoubleSide }),
             spotGlow: new THREE.MeshBasicMaterial({ color: COL.beam, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }),
@@ -252,7 +255,7 @@
         const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
         // Opening view (same for single crystal and powder): slightly from the left and above,
         // sphere left of centre, detector face in perspective on the right
-        const VIEW = { target: new THREE.Vector3(7, 0.9, 0), az: -8, el: 4, dist: 112 };
+        const VIEW = { target: new THREE.Vector3(7, 0.9, 0), az: -8, el: 4, dist: 91 };
         {
             const a = VIEW.az * Math.PI / 180, e = VIEW.el * Math.PI / 180;
             camera.position.set(VIEW.target.x + VIEW.dist * Math.cos(e) * Math.sin(a), VIEW.target.y + VIEW.dist * Math.sin(e), VIEW.dist * Math.cos(e) * Math.cos(a));
@@ -270,7 +273,7 @@
             const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
             camera.aspect = w / h;
             // keep the horizontal field of view of a 1.3:1 frame on tall, narrow (phone portrait) frames
-            camera.fov = camera.aspect >= 1.3 ? 45 : 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) * 1.3 / camera.aspect) * 180 / Math.PI;
+            camera.fov = camera.aspect >= 1.08 ? 45 : 2 * Math.atan(Math.tan(22.5 * Math.PI / 180) * 1.08 / camera.aspect) * 180 / Math.PI;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h, false);
         };
@@ -306,7 +309,7 @@
         }
         function label(group, text, pos, opts, anchor) {
             const s = UI.textSprite(text, opts);
-            s.position.copy(pos);
+            s.name = text; s.position.copy(pos);
             if (anchor) s.center.set(anchor[0], anchor[1]);
             group.add(s);
             return s;
@@ -388,9 +391,9 @@
             groups.ewald.add(rod(p0, p1, M.beamIn, T * 0.9));
             groups.ewald.add(arrowhead(new THREE.Vector3(p0.x + 5, 0, 0), new THREE.Vector3(1, 0, 0), M.beamIn, T * 4.5, 0.9));
 
-            label(groups.ewald, 'Ewald sphere  r = 1/λ', new THREE.Vector3(C.x, R, 0), { px: 13, color: '#d9b27c', weight: 500 }, [0.5, -0.4]);
-            label(groups.ewald, 'O (000)', new THREE.Vector3(0, 0, 0), { px: 12.5, color: '#ebe8e0', weight: 500 }, [-0.15, 1.7]);
-            label(groups.ewald, 'k₀', new THREE.Vector3(p0.x + 4, 0, 0), Object.assign({ px: 16, color: '#ebe8e0' }, SERIF), [0.5, -0.35]);
+            label(groups.ewald, 'Ewald sphere  r = 1/λ', new THREE.Vector3(C.x, R, 0), { px: 13, color: '#8ae6ff', weight: 500 }, [0.5, -0.4]);
+            label(groups.ewald, 'O (000)', new THREE.Vector3(0, 0, 0), { px: 12.5, color: '#f5f3ea', weight: 500 }, [-0.15, 1.7]);
+            label(groups.ewald, 'k₀', new THREE.Vector3(p0.x + 4, 0, 0), Object.assign({ px: 16, color: '#f5f3ea' }, SERIF), [0.5, -0.35]);
             label(groups.ewald, 'Sample', C.clone(), { px: 12.5, color: '#d9b27c', weight: 500 }, [1.15, 1.6]);
 
             clear(groups.lattice);
@@ -421,7 +424,61 @@
             updateDiffraction();
         }
 
+        const screen = document.getElementById('frame').getContext('2d');
+        const hitsLabel = document.getElementById('hits');
+        const play = document.getElementById('play');
+        const scan = document.getElementById('scan');
+        const rotation = document.getElementById('slider-rot');
+        const playback = document.querySelector('.playback');
+        let playing = !UI.reduceMotion;
+        let lastTick = 0;
+        function setPlaying(value) {
+            playing = value;
+            play.textContent = playing ? 'Pause' : 'Play';
+        }
+        setPlaying(playing);
+        play.onclick = () => setPlaying(!playing);
+        function rotateTo(value) {
+            params.rotation = value;
+            scan.value = rotation.value = value;
+            UI.paintRange(rotation);
+            document.getElementById('degrees').textContent = document.getElementById('val-rot').textContent = value + '°';
+            updateDiffraction();
+        }
+        scan.oninput = () => { setPlaying(false); rotateTo(+scan.value); };
+        document.querySelector('.panel').addEventListener('input', () => setPlaying(false), true);
+        function resetFrame() {
+            screen.fillStyle = '#0b1725';
+            screen.fillRect(0,0,520,520);
+            screen.strokeStyle = '#243b50';
+            screen.lineWidth = 1;
+            for(let i=0;i<=520;i+=52) {
+                screen.beginPath();
+                screen.moveTo(i,0); screen.lineTo(i,520);
+                screen.moveTo(0,i); screen.lineTo(520,i);
+                screen.stroke();
+            }
+        }
+        function dot(x,y,r) {
+            screen.fillStyle = '#ffdf91';
+            screen.beginPath();
+            screen.arc(x,y,r,0,Math.PI*2);
+            screen.fill();
+        }
         function updateDiffraction() {
+            const [frameWidth, frameHeight] = detDims();
+            const ratio = frameWidth / frameHeight;
+            const width = Math.round(520 * Math.min(1, ratio));
+            const height = Math.round(520 * Math.min(1, 1 / ratio));
+            if (screen.canvas.width !== width || screen.canvas.height !== height) {
+                screen.canvas.width = width;
+                screen.canvas.height = height;
+            }
+            screen.setTransform(width / 520, 0, 0, height / 520, 0, 0);
+            resetFrame();
+
+            playback.hidden = params.mode !== 'single';
+            let count = 0;
             clear(groups.diffraction);
             const R = SCALE / params.lambda, S = SCALE / params.d, C = new THREE.Vector3(-R, 0, 0);
 
@@ -442,6 +499,8 @@
                         const hit = C.clone().addScaledVector(dir, t);
                         // Beams that miss the detector screen are not drawn
                         if (Math.abs(hit.y) > DET_SIZE / 2 || Math.abs(hit.z) > DET_SIZE / 2) return;
+                        dot(260 + 520 * hit.z / DET_SIZE, 260 - 520 * hit.y / DET_SIZE, 6);
+                        count++;
                         const halo = new THREE.Mesh(GEO.halo, M.halo);
                         halo.userData.shared = true;
                         halo.scale.setScalar(pointScale); halo.position.copy(w);
@@ -458,6 +517,7 @@
                         pt.mesh.scale.setScalar(pointScale);
                     }
                 });
+                hitsLabel.textContent = count + (count === 1 ? " spot" : " spots");
                 return;
             }
 
@@ -465,6 +525,11 @@
             const fr = detectorFrame();
             const maxN = Math.floor((2 * R) / S);
             const [W, H] = detDims();
+
+            const plot = p => {
+                const v = p.clone().sub(fr.P0);
+                dot(260 + 520*v.dot(fr.e2)/W, 260 - 520*v.dot(fr.e1)/H, 2.5);
+            };
             const hitDetector = (u) => {
                 const un = u.dot(fr.n);
                 if (un <= 1e-6) return null;
@@ -498,13 +563,13 @@
                     if (run.length >= 2) groups.diffraction.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(run), Math.max(8, run.length), T * 2.2, 8, false), M.ring));
                     run = [];
                 };
-                for (let i = 0; i <= STEPS; i++) { const p = hitDetector(dirAt(i / STEPS * Math.PI * 2)); if (p) { run.push(p); hits++; } else flush(); }
+                for (let i = 0; i <= STEPS; i++) { const p = hitDetector(dirAt(i / STEPS * Math.PI * 2)); if (p) { plot(p); run.push(p); hits++; } else flush(); }
                 flush();
                 if (!hits) {
                     const phi0 = Math.atan2(fr.n.z, fr.n.y);
                     const p = hitDetector(dirAt(phi0));
                     if (p) {
-                        hits = 1;
+                        plot(p); hits = 1;
                         const dot = new THREE.Mesh(new THREE.SphereGeometry(T * 4, 12, 12), M.ring);
                         dot.position.copy(p);
                         groups.diffraction.add(dot);
@@ -517,6 +582,7 @@
                     if (p) groups.diffraction.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([fr.C, p]), M.coneLine));
                 }
             }
+            hitsLabel.textContent = detType().toUpperCase() + ' · ' + received.length + ' orders';
             M.detectorFrame.color.set(received.length ? COL.beam : 0x4a505c);
             const sig = document.getElementById('det-signal');
             sig.classList.toggle('on', received.length > 0);
@@ -577,6 +643,7 @@
         });
         document.getElementById('slider-rot').addEventListener('input', (e) => {
             params.rotation = parseFloat(e.target.value);
+            scan.value = rotation.value; document.getElementById("degrees").textContent = params.rotation + "°";
             document.getElementById('val-rot').textContent = params.rotation + '°';
             if (params.mode === 'single') updateDiffraction();
         });
@@ -606,16 +673,25 @@
             scene.traverse(o => {
                 const L = o.isSprite && o.userData.label;
                 if (!L) return;
+                o.visible = el.clientWidth >= 420 || o.name === 'Sample' || o.name === 'O (000)';
+                if (!o.visible) return;
                 o.getWorldPosition(_p);
                 const dist = camera.position.distanceTo(_p);
                 const grow = dist >= 75 ? 1 : Math.pow(75 / dist, 0.5);
-                const h = L.px * L.box * k * dist * grow;
+                const h = (el.clientWidth < 300 ? 0.78 : 1) * L.px * L.box * k * dist * grow;
                 o.scale.set(h * L.aspect, h, 1);
             });
         }
 
         function frame() {
             requestAnimationFrame(frame);
+            const now = performance.now();
+            if (playing && params.mode === 'single' && now-lastTick >= 75) {
+                lastTick = now;
+                if (params.rotation >= 360) rotateTo(0);
+                else rotateTo(params.rotation + 1);
+                if (params.rotation === 360) setPlaying(false);
+            }
             const dt = tiltTarget - world.rotation.x;
             if (Math.abs(dt) > 1e-4) world.rotation.x += UI.reduceMotion ? dt : dt * 0.08;
             controls.update();
