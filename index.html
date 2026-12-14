@@ -10,16 +10,19 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/theme.css?v=2">
   <style>
-    .inner { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+    :root { --wrap: 1580px; }
+    body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+    main#top { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+    .inner { max-width: var(--wrap); margin: 0 auto; padding: 0 32px; }
 
     /* top bar */
     .topbar { background: var(--band); border-bottom: 1px solid var(--line); }
-    .topbar .inner { height: 60px; display: flex; align-items: center; gap: 28px; }
+    .topbar .inner { height: 56px; display: flex; align-items: center; gap: 28px; }
     .brand { font: 500 18px/1 var(--serif); letter-spacing: -.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
     .topbar .gh-pill { margin-left: auto; }
     /* suite drawer (I / IV): trigger sits next to the brand; drawer content lines up with the page column */
     .topbar .sd-trigger { margin-left: -16px; }
-    .topbar .sd-inner { max-width: 1120px; padding-left: 28px; padding-right: 28px; }
+    .topbar .sd-inner { max-width: var(--wrap); padding-left: 32px; padding-right: 32px; }
     @media (max-width: 640px) { .topbar .inner { gap: 12px; } .topbar .sd-trigger { margin-left: -4px; } }
     @media (max-width: 380px) { .topbar .brand { font-size: 16px; } }
 
@@ -34,7 +37,8 @@
     .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; padding-bottom: 64px; }
     @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
     a.card { display: grid; grid-template-rows: auto 1fr; text-decoration: none; color: inherit; background: transparent; border: 0; }
-    .card-art { display: block; margin: 0; background: var(--vp-bg); border: 1px solid var(--vp-line); border-radius: 4px; overflow: hidden; }
+    .card-art { display: block; margin: 0; background: var(--vp-bg); border: 1px solid var(--vp-line); border-radius: 8px; overflow: hidden; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    a.card:hover .card-art, a.card:focus-visible .card-art { border-color: #3f586e; box-shadow: 0 12px 28px rgba(16, 46, 67, .14); transform: translateY(-2px); }
     .card-art svg { display: block; width: 100%; height: auto; }
     .card-body { padding: 16px 2px 0; display: grid; gap: 8px; align-content: start; }
     .card-no { font: 500 11px/1 var(--mono); letter-spacing: .1em; color: var(--faint); }
@@ -44,7 +48,7 @@
     .card-desc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
     .card-meta { margin: 4px 0 0; font: 400 11.5px/1.5 var(--mono); color: var(--muted); }
 
-    footer { background: transparent; padding: 8px 0 40px; }
+    footer { margin-top: auto; background: transparent; padding: 8px 0 28px; }
     footer .inner::before { content: ""; display: block; width: 64px; height: 1px; margin: 0 auto 20px; background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
     footer p { margin: 0; text-align: center; color: var(--faint); font-weight: 400; font-size: 13px; letter-spacing: .01em; }
     footer p.cite { margin: 0 auto 10px; max-width: 680px; font: 400 12px/1.6 var(--sans); color: var(--muted); }
@@ -61,6 +65,7 @@
     .pulse { transform-box: fill-box; transform-origin: center; animation: breathe 3.2s ease-in-out infinite; }
     @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
   @media(max-width:740px) and (orientation:portrait){
+ main#top{justify-content:flex-start}
  body .inner{padding-inline:14px}
  body .hero{padding:12px 0}
  .hero .lede,.hero h1,.hero .kicker,.card .card-no,.card .card-meta,.card .card-desc,.topbar .gh-pill{display:none}
@@ -72,6 +77,7 @@
  .topbar .brand{font-size:17px}
 }
 @media(orientation:landscape) and (max-height:550px){
+ main#top{justify-content:flex-start}
  body .hero{display:none}body .cards{padding-top:12px;grid-template-columns:1fr 1fr;gap:14px}
  .card .card-meta,.card .card-desc,.card .card-no{display:none}
  body .card-title{font-size:18px}body .card-body{padding-top:6px}
@@ -80,7 +86,7 @@
 </style>
   <script src="assets/suite-drawer.js?v=7" defer></script>
   <script data-goatcounter="https://jliu-science.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<link rel="stylesheet" href="assets/mineral.css">
+<link rel="stylesheet" href="assets/mineral.css?v=2">
 </head>
 <body>
   <header class="topbar">
