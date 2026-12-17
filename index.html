@@ -85,6 +85,7 @@
 }
 </style>
   <script src="assets/suite-drawer.js?v=7" defer></script>
+  <script src="assets/suite-theme.js?v=1" defer></script>
   <script data-goatcounter="https://jliu-science.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="stylesheet" href="assets/mineral.css?v=2">
 </head>
@@ -184,24 +185,69 @@
     var W = 480, H = 230, C = { x: 196, y: 120 }, R = 96, O = { x: 292, y: 120 }, A = 34, N = 9, TOL = 2.0;
     var IVORY = '#f5f3ea', GOLD = '#ffd166', PT = '#aabed1', HIT = '#f0c27a', BEAM = '#e06a4f';
     function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
-    function label(x, y, t, fill, size) { el('text', { x: x, y: y, fill: fill, 'font-family': 'Newsreader, Georgia, serif', 'font-size': size || 13, 'font-style': 'italic' }).textContent = t; }
+    function label(x, y, t, fill, size) { var tx = el('text', { x: x, y: y, fill: fill, 'font-family': 'Newsreader, Georgia, serif', 'font-size': size || 14, 'font-style': 'italic' }); tx.textContent = t; return tx; }
 
-    el('text', { x: 16, y: 22, fill: 'rgba(235,232,224,.55)', 'font-family': 'Newsreader, Georgia, serif', 'font-style': 'italic', 'font-size': 11 }).textContent = 'Ewald construction';
-    el('circle', { cx: C.x, cy: C.y, r: R, fill: 'rgba(212,165,106,.07)', stroke: GOLD, 'stroke-opacity': .75, 'stroke-width': 1.2 });
+    var titleEl = el('text', { x: 16, y: 22, fill: 'rgba(235,232,224,.65)', 'font-family': 'Newsreader, Georgia, serif', 'font-style': 'italic', 'font-size': 13 });
+    titleEl.textContent = 'Ewald construction';
+    var ewaldRing = el('circle', { cx: C.x, cy: C.y, r: R, fill: 'rgba(212,165,106,.07)', stroke: GOLD, 'stroke-opacity': .75, 'stroke-width': 1.3 });
     var dots = el('g', {}), rays = el('g', {});
-    el('line', { x1: 0, y1: C.y, x2: O.x, y2: C.y, stroke: IVORY, 'stroke-opacity': .85, 'stroke-width': 1.1 });
-    el('polygon', { points: '62,116 71,120 62,124', fill: IVORY });
-    el('circle', { cx: C.x, cy: C.y, r: 2.6, fill: GOLD });
-    el('circle', { cx: O.x, cy: O.y, r: 3.6, fill: IVORY });
-    label(C.x - 4, C.y + 18, 'C', GOLD);
-    label(O.x + 7, O.y + 18, 'O', IVORY);
-    label(30, C.y - 8, 'k₀', IVORY, 12);
+    var k0Line = el('line', { x1: 0, y1: C.y, x2: O.x, y2: C.y, stroke: IVORY, 'stroke-opacity': .85, 'stroke-width': 1.2 });
+    var k0Arrow = el('polygon', { points: '62,116 71,120 62,124', fill: IVORY });
+    var cDot = el('circle', { cx: C.x, cy: C.y, r: 2.8, fill: GOLD });
+    var oDot = el('circle', { cx: O.x, cy: O.y, r: 3.8, fill: IVORY });
+    var cLab = label(C.x - 10, C.y + 21, 'C', GOLD, 14);
+    var oLab = label(O.x + 8, O.y + 20, 'O', IVORY, 14);
+    var k0Lab = label(30, C.y - 8, 'k₀', IVORY, 13.5);
+    svg.appendChild(titleEl);
+    titleEl.setAttribute('paint-order', 'stroke');
+    titleEl.setAttribute('stroke-width', '3');
 
     var pts = [];
     for (var i = -N; i <= N; i++) for (var j = -N; j <= N; j++) {
       if (i === 0 && j === 0) continue;
       pts.push({ i: i, j: j, g: 0, c: el('circle', { r: 2.4, fill: PT }, dots) });
     }
+
+    function syncLivePalette() {
+      var pal = window.__suitePalette;
+      if (!pal || pal.id === 'mineral-jade') {
+        IVORY = '#f5f3ea'; GOLD = '#ffd166'; PT = '#aabed1'; HIT = '#f0c27a'; BEAM = '#e06a4f';
+        titleEl.setAttribute('fill', 'rgba(235,232,224,.72)');
+        titleEl.setAttribute('stroke', '#132436');
+        ewaldRing.setAttribute('fill', 'rgba(212,165,106,.07)');
+      } else if (pal.plotMode === 'light') {
+        var v = pal.vars || {};
+        IVORY = v['--ink'] || '#182230';
+        GOLD = v['--accent'] || '#1e4b7a';
+        PT = v['--faint'] || '#808996';
+        HIT = v['--sel'] || '#c24136';
+        BEAM = v['--sel'] || '#c24136';
+        titleEl.setAttribute('fill', v['--muted'] || '#616b79');
+        titleEl.setAttribute('stroke', v['--band'] || '#ffffff');
+        ewaldRing.setAttribute('fill', v['--accent-soft'] || 'rgba(30,75,122,.08)');
+      } else {
+        var sw = pal.swatches || [];
+        IVORY = '#f5f3ea';
+        GOLD = sw[3] || '#ffd166';
+        PT = '#aabed1';
+        HIT = sw[4] || '#f0c27a';
+        BEAM = sw[4] || '#e06a4f';
+        titleEl.setAttribute('fill', 'rgba(245,243,234,.75)');
+        titleEl.setAttribute('stroke', sw[1] || '#121a24');
+        ewaldRing.setAttribute('fill', 'rgba(255,255,255,.05)');
+      }
+      ewaldRing.setAttribute('stroke', GOLD);
+      k0Line.setAttribute('stroke', IVORY);
+      k0Arrow.setAttribute('fill', IVORY);
+      cDot.setAttribute('fill', GOLD);
+      oDot.setAttribute('fill', IVORY);
+      cLab.setAttribute('fill', GOLD);
+      oLab.setAttribute('fill', IVORY);
+      k0Lab.setAttribute('fill', IVORY);
+      if (typeof draw === 'function') draw(0);
+    }
+    window.addEventListener('suite-theme-change', syncLivePalette);
+    syncLivePalette();
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var theta = 0.52;
 

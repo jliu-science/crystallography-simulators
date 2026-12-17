@@ -11,6 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="assets/ui.js?v=2"></script>
+    <script src="assets/suite-theme.js?v=1" defer></script>
     <style>
         html, body { height: 100%; }
         body { display: grid; grid-template-columns: minmax(0, 1fr) 356px; overflow: hidden; }
@@ -362,7 +363,7 @@
 
             // Horizontal corner label, set just off the screen's front face so grid lines never cut through it
             const name = { '2d': 'Detector · 2D', '1d': 'Detector · 1D strip', '0d': 'Detector · 0D' }[detType()];
-            label(groups.detector, name, new THREE.Vector3(fr.D + 1.2, Math.min(H / 2 - 1, 15), 0), { px: 12, color: '#a9adb6', weight: 500 }, [0, 0.5]);
+            label(groups.detector, name, new THREE.Vector3(fr.D + 1.2, Math.min(H / 2 - 1, 15), 0), { px: 14, color: '#d0d7e2', weight: 600 }, [0, 0.5]);
         }
 
         let latticePts = [], pointScale = 1;
@@ -391,10 +392,12 @@
             groups.ewald.add(rod(p0, p1, M.beamIn, T * 0.9));
             groups.ewald.add(arrowhead(new THREE.Vector3(p0.x + 5, 0, 0), new THREE.Vector3(1, 0, 0), M.beamIn, T * 4.5, 0.9));
 
-            label(groups.ewald, 'Ewald sphere  r = 1/λ', new THREE.Vector3(C.x, R, 0), { px: 13, color: '#8ae6ff', weight: 500 }, [0.5, -0.4]);
-            label(groups.ewald, 'O (000)', new THREE.Vector3(0, 0, 0), { px: 12.5, color: '#f5f3ea', weight: 500 }, [-0.15, 1.7]);
-            label(groups.ewald, 'k₀', new THREE.Vector3(p0.x + 4, 0, 0), Object.assign({ px: 16, color: '#f5f3ea' }, SERIF), [0.5, -0.35]);
-            label(groups.ewald, 'Sample', C.clone(), { px: 12.5, color: '#d9b27c', weight: 500 }, [1.15, 1.6]);
+            const sphLabelCol = (window.__suitePalette && window.__suitePalette.sphere) || '#8ae6ff';
+            const pkLabelCol = (window.__suitePalette && window.__suitePalette.peak) || '#ffd166';
+            label(groups.ewald, 'Ewald sphere  r = 1/λ', new THREE.Vector3(C.x, R, 0), { px: 15, color: sphLabelCol, weight: 600 }, [0.5, -0.4]);
+            label(groups.ewald, 'O (000)', new THREE.Vector3(0, 0, 0), { px: 14.5, color: '#f5f3ea', weight: 600 }, [-0.15, 1.7]);
+            label(groups.ewald, 'k₀', new THREE.Vector3(p0.x + 4, 0, 0), Object.assign({ px: 18, color: '#f5f3ea' }, SERIF), [0.5, -0.35]);
+            label(groups.ewald, 'Sample', C.clone(), { px: 14.5, color: pkLabelCol, weight: 600 }, [1.15, 1.6]);
 
             clear(groups.lattice);
             latticePts = [];
@@ -447,10 +450,11 @@
         }
         scan.oninput = () => { setPlaying(false); rotateTo(+scan.value); };
         document.querySelector('.panel').addEventListener('input', () => setPlaying(false), true);
+        let frameTheme = { bg: '#0b1725', grid: '#243b50', dot: '#ffdf91' };
         function resetFrame() {
-            screen.fillStyle = '#0b1725';
+            screen.fillStyle = frameTheme.bg;
             screen.fillRect(0,0,520,520);
-            screen.strokeStyle = '#243b50';
+            screen.strokeStyle = frameTheme.grid;
             screen.lineWidth = 1;
             for(let i=0;i<=520;i+=52) {
                 screen.beginPath();
@@ -460,7 +464,7 @@
             }
         }
         function dot(x,y,r) {
-            screen.fillStyle = '#ffdf91';
+            screen.fillStyle = frameTheme.dot;
             screen.beginPath();
             screen.arc(x,y,r,0,Math.PI*2);
             screen.fill();
@@ -699,7 +703,43 @@
             renderer.render(scene, camera);
         }
 
+        function applyEwaldPalette(pal) {
+            if (!pal) return;
+            const sph = new THREE.Color(pal.sphere || '#56cfe1');
+            const rim = sph.clone().lerp(new THREE.Color(0xffffff), 0.45);
+            const bm = new THREE.Color(pal.beam || '#ff9566');
+            const pk = new THREE.Color(pal.peak || '#ffd166');
+            M.glassBack.uniforms.baseColor.value.copy(sph);
+            M.glassBack.uniforms.rimColor.value.copy(rim);
+            M.glassFront.uniforms.baseColor.value.copy(sph);
+            M.glassFront.uniforms.rimColor.value.copy(rim);
+            M.outline.color.copy(sph);
+            M.outlineFaint.color.copy(sph);
+            M.beamIn.color.copy(pk);
+            M.sample.color.copy(pk);
+            M.pointHit.color.copy(pk);
+            M.beamDiff.color.copy(bm);
+            M.spot.color.copy(bm);
+            M.spotGlow.color.copy(bm);
+            M.halo.color.copy(bm);
+            M.ring.color.copy(bm);
+            M.cone.color.copy(bm);
+            M.coneLine.color.copy(bm);
+            frameTheme = {
+                bg: pal.detBg || '#0b1725',
+                grid: pal.detGrid || '#243b50',
+                dot: pal.detDot || '#ffdf91'
+            };
+            const ringKey = document.querySelector('.key i.ring');
+            if (ringKey) ringKey.style.borderColor = pal.sphere || '#56cfe1';
+            const keyItems = document.querySelectorAll('.key li i');
+            if (keyItems[2]) keyItems[2].style.background = pal.beam || '#e06a4f';
+            rebuildAll();
+        }
+        window.addEventListener('suite-theme-change', e => applyEwaldPalette(e.detail));
+
         rebuildAll();
+        if (window.__suitePalette) applyEwaldPalette(window.__suitePalette);
         frame();
         if (document.fonts && document.fonts.load) {
             Promise.all([document.fonts.load('500 64px "Inter"'), document.fonts.load('italic 500 64px "Newsreader"')]).then(rebuildAll, () => {});

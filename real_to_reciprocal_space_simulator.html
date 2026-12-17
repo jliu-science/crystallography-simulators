@@ -11,6 +11,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="assets/ui.js?v=2"></script>
+    <script src="assets/suite-theme.js?v=1" defer></script>
     <style>
         html, body { height: 100%; }
         body { display: grid; grid-template-columns: minmax(0, 1fr) 356px; overflow: hidden; }
@@ -283,8 +284,8 @@
             const zero = !h && !k && !l;
             const s = a * REAL_UNIT, sr = RECIP_UNIT / a;
 
-            label(real, realG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
-            label(recip, recipG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 15, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
+            label(real, realG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 17, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
+            label(recip, recipG.marks, 'O', new THREE.Vector3(0, 0, 0), Object.assign({ px: 17, color: '#f5f3ea' }, SERIF), [1.7, -0.5]);
 
             realG.atoms.children.forEach(m => {
                 const [i, j, kk] = m.userData.ijk;
@@ -324,7 +325,7 @@
             const headL = Math.min(0.6, dv * 0.35), headR = T * 3.4;
             realG.marks.add(rod(new THREE.Vector3(), tip.clone().addScaledVector(dir, -headL * 0.9), M.normal, T * 1.2));
             realG.marks.add(cone(tip, dir, M.normal, headR, headL));
-            label(real, realG.marks, 'n', tip.clone().addScaledVector(dir, 0.35), Object.assign({ px: 16, color: '#e8957f' }, SERIF), [-0.15, 0.1]);
+            label(real, realG.marks, 'n', tip.clone().addScaledVector(dir, 0.35), Object.assign({ px: 18, color: '#ffad96' }, SERIF), [-0.15, 0.1]);
 
             // Spacing marker d, offset sideways within the plane so it never sits on the normal
             // offset direction: in the plane and across the line of sight, so the marker sits beside the normal on screen
@@ -335,7 +336,7 @@
             const m0 = u.clone().multiplyScalar(s * 0.62), m1 = m0.clone().addScaledVector(dir, dv);
             realG.marks.add(rod(m0, m1, M.dim, 0.018));
             [m0, m1].forEach(p => realG.marks.add(rod(p.clone().addScaledVector(u, -0.3), p.clone().addScaledVector(u, 0.3), M.dim, 0.018)));
-            label(real, realG.marks, 'd', m0.clone().lerp(m1, 0.5).addScaledVector(u, 0.6), Object.assign({ px: 16, color: '#a9dccf' }, SERIF), [-0.35, 0.5]);
+            label(real, realG.marks, 'd', m0.clone().lerp(m1, 0.5).addScaledVector(u, 0.6), Object.assign({ px: 18, color: '#e2f4ee' }, SERIF), [-0.35, 0.5]);
 
             // Reciprocal: one point lights up, G from the origin to it
             let target = null;
@@ -401,6 +402,24 @@
             real.controls.update(); recip.controls.update();
             [real, recip].forEach(v => { sizeLabels(v); v.renderer.render(v.scene, v.camera); });
         }
+
+        function apply3DPalette(pal) {
+            if (!pal) return;
+            const tr = pal.trace || '#50d4ba', pk = pal.peak || '#e5b567';
+            M.plane.color.set(tr);
+            M.planeMid.color.set(tr);
+            M.atomOn.color.set(tr).lerp(new THREE.Color(0xffffff), 0.25);
+            M.planeEdge.color.copy(M.atomOn.color);
+            M.planeEdgeMid.color.copy(M.atomOn.color);
+            M.pointActive.color.set(pk);
+            M.halo.color.set(pk);
+            M.gVec.color.set(pk);
+            const keyItems = document.querySelectorAll('.key i');
+            if (keyItems[0]) keyItems[0].style.background = tr;
+            if (keyItems[3]) keyItems[3].style.background = pk;
+        }
+        window.addEventListener('suite-theme-change', e => apply3DPalette(e.detail));
+        if (window.__suitePalette) apply3DPalette(window.__suitePalette);
 
         buildReal(); buildRecip(); updateMapping();
         frame();
